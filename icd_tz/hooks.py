@@ -80,13 +80,12 @@ before_install = "icd_tz.install.before_install"
 after_install = [
 	"icd_tz.patches.create_custom_fields.execute",
 	"icd_tz.patches.create_property_setters.execute",
+	"icd_tz.patches.create_tanesw_roles.execute",
 ]
 after_migrate = [
 	"icd_tz.patches.create_custom_fields.execute",
 	"icd_tz.patches.create_property_setters.execute",
 ]
-
-fixtures = [{"dt": "Role", "filters": [["name", "in", ["TANeSW User", "TANeSW Manager"]]]}]
 
 # Uninstallation
 # ------------
