@@ -53,7 +53,43 @@
   "enable_edi",
   "default_sender_id",
   "column_break_edi",
-  "icd_un_locode"
+  "icd_un_locode",
+  "tanesw_tab",
+  "tanesw_connection_section",
+  "tanesw_base_url",
+  "tanesw_environment",
+  "column_break_tanesw_connection",
+  "tanesw_request_timeout",
+  "tanesw_verify_tls",
+  "tanesw_token_cache_duration",
+  "tanesw_login_section",
+  "tanesw_id",
+  "tanesw_password",
+  "tanesw_role_code",
+  "column_break_tanesw_login",
+  "tanesw_company_tin",
+  "tanesw_company_code",
+  "tanesw_company_type",
+  "tanesw_switches_section",
+  "enable_tanesw_read_sync",
+  "enable_tanesw_write_operations",
+  "tanesw_test_mode",
+  "column_break_tanesw_switches",
+  "enable_tanesw_icd_link",
+  "enable_tanesw_manifest_sync",
+  "enable_tanesw_anomaly_tracking",
+  "column_break_tanesw_checks",
+  "enable_tanesw_reception_date_check",
+  "enable_tanesw_port_charge_check",
+  "allow_best_pick_without_manifest",
+  "tanesw_values_section",
+  "tanesw_container_tracking_days",
+  "tanesw_delivery_place_code",
+  "column_break_tanesw_values",
+  "tanesw_port_charge_check_mode",
+  "tanesw_reception_date_mode",
+  "tanesw_terminal_ports_section",
+  "tanesw_terminal_ports"
  ],
  "fields": [
   {
@@ -315,11 +351,213 @@
    "fieldname": "storage_example",
    "fieldtype": "HTML",
    "options": "<h2>Example</h2>\n<ul>\n  <li>Each Place of Destination needs a Free, Single and Double row for Normal, Dangerous and Reefer (3 x 3 = 9 rows), and a Free and Single row for Empty (2 rows): 11 rows per destination.</li>\n  <li>Empty boxes are free for 48 hours (2 days) after unpacking, then charged one daily rate: set a Free and a Single row only, no Double row.</li>\n  <li>Empty boxes are billed to the shipping line, so Clearing and Forwarding contracts never cover them.</li>\n  <li>Add the OOG rows once OOG containers can be identified.</li>\n</ul>\n<style>\ntable {\n  font-family: arial, sans-serif;\n  border-collapse: collapse;\n  width: 100%;\n}\n\ntd, th {\n  border: 1px solid #dddddd;\n  text-align: left;\n  padding: 8px;\n}\n</style>\n\n<table>\n  <tbody>\n  <tr style=\"background-color: #dddddd;\"><th>Destination</th><th>Cargo Category</th><th>Charge</th><th>From</th><th>To</th></tr>\n  <tr><td>Local</td><td>Normal</td><td>Free</td><td>1</td><td>7</td></tr>\n  <tr><td>Local</td><td>Normal</td><td>Single</td><td>8</td><td>14</td></tr>\n  <tr><td>Local</td><td>Normal</td><td>Double</td><td>15</td><td>9999999</td></tr>\n  <tr><td>Local</td><td>Dangerous</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>Local</td><td>Dangerous</td><td>Single</td><td>3</td><td>10</td></tr>\n  <tr><td>Local</td><td>Dangerous</td><td>Double</td><td>11</td><td>9999999</td></tr>\n  <tr><td>Local</td><td>Reefer</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>Local</td><td>Reefer</td><td>Single</td><td>3</td><td>9</td></tr>\n  <tr><td>Local</td><td>Reefer</td><td>Double</td><td>10</td><td>9999999</td></tr>\n  <tr><td>DRC</td><td>Normal</td><td>Free</td><td>1</td><td>30</td></tr>\n  <tr><td>DRC</td><td>Normal</td><td>Single</td><td>31</td><td>37</td></tr>\n  <tr><td>DRC</td><td>Normal</td><td>Double</td><td>38</td><td>9999999</td></tr>\n  <tr><td>DRC</td><td>Dangerous</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>DRC</td><td>Dangerous</td><td>Single</td><td>3</td><td>10</td></tr>\n  <tr><td>DRC</td><td>Dangerous</td><td>Double</td><td>11</td><td>9999999</td></tr>\n  <tr><td>DRC</td><td>Reefer</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>DRC</td><td>Reefer</td><td>Single</td><td>3</td><td>9</td></tr>\n  <tr><td>DRC</td><td>Reefer</td><td>Double</td><td>10</td><td>9999999</td></tr>\n  <tr><td>Local</td><td>Empty</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>Local</td><td>Empty</td><td>Single</td><td>3</td><td>9999999</td></tr>\n  <tr><td>DRC</td><td>Empty</td><td>Free</td><td>1</td><td>2</td></tr>\n  <tr><td>DRC</td><td>Empty</td><td>Single</td><td>3</td><td>9999999</td></tr>\n</tbody></table>\n"
+  },
+  {
+   "fieldname": "tanesw_tab",
+   "fieldtype": "Tab Break",
+   "label": "TANeSW"
+  },
+  {
+   "fieldname": "tanesw_connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "tanesw_base_url",
+   "fieldtype": "Data",
+   "label": "Base URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "tanesw_environment",
+   "fieldtype": "Select",
+   "label": "Environment",
+   "options": "Development\nTest\nProduction",
+   "default": "Development"
+  },
+  {
+   "fieldname": "column_break_tanesw_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tanesw_request_timeout",
+   "fieldtype": "Int",
+   "label": "Request Timeout (seconds)",
+   "default": "30",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "tanesw_verify_tls",
+   "fieldtype": "Check",
+   "label": "Verify TLS",
+   "default": "1"
+  },
+  {
+   "fieldname": "tanesw_token_cache_duration",
+   "fieldtype": "Int",
+   "label": "Token Cache Duration (seconds)",
+   "default": "1800",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "tanesw_login_section",
+   "fieldtype": "Section Break",
+   "label": "Login",
+   "description": "The warehouse code is the ICD Code on the first tab."
+  },
+  {
+   "fieldname": "tanesw_id",
+   "fieldtype": "Data",
+   "label": "TANeSW ID"
+  },
+  {
+   "fieldname": "tanesw_password",
+   "fieldtype": "Password",
+   "label": "TANeSW Password"
+  },
+  {
+   "fieldname": "tanesw_role_code",
+   "fieldtype": "Data",
+   "label": "Role Code"
+  },
+  {
+   "fieldname": "column_break_tanesw_login",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tanesw_company_tin",
+   "fieldtype": "Data",
+   "label": "Company TIN"
+  },
+  {
+   "fieldname": "tanesw_company_code",
+   "fieldtype": "Data",
+   "label": "Company Code"
+  },
+  {
+   "fieldname": "tanesw_company_type",
+   "fieldtype": "Data",
+   "label": "Company Type"
+  },
+  {
+   "fieldname": "tanesw_switches_section",
+   "fieldtype": "Section Break",
+   "label": "Switches"
+  },
+  {
+   "fieldname": "enable_tanesw_read_sync",
+   "fieldtype": "Check",
+   "label": "Enable Read Sync",
+   "default": "0"
+  },
+  {
+   "fieldname": "enable_tanesw_write_operations",
+   "fieldtype": "Check",
+   "label": "Enable Write Operations",
+   "default": "0"
+  },
+  {
+   "fieldname": "tanesw_test_mode",
+   "fieldtype": "Check",
+   "label": "Test Mode (nothing sent to TANeSW)",
+   "default": "0"
+  },
+  {
+   "fieldname": "column_break_tanesw_switches",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "enable_tanesw_icd_link",
+   "fieldtype": "Check",
+   "label": "Link Carry-Ins to ICD",
+   "default": "0"
+  },
+  {
+   "fieldname": "enable_tanesw_manifest_sync",
+   "fieldtype": "Check",
+   "label": "Enable Manifest Sync",
+   "default": "0"
+  },
+  {
+   "fieldname": "enable_tanesw_anomaly_tracking",
+   "fieldtype": "Check",
+   "label": "Enable Anomaly Tracking",
+   "default": "0"
+  },
+  {
+   "fieldname": "column_break_tanesw_checks",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "enable_tanesw_reception_date_check",
+   "fieldtype": "Check",
+   "label": "Enable Reception Date Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "enable_tanesw_port_charge_check",
+   "fieldtype": "Check",
+   "label": "Enable Port Charge Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "allow_best_pick_without_manifest",
+   "fieldtype": "Check",
+   "label": "Allow Best Pick Without Manifest",
+   "default": "0"
+  },
+  {
+   "fieldname": "tanesw_values_section",
+   "fieldtype": "Section Break",
+   "label": "Values"
+  },
+  {
+   "fieldname": "tanesw_container_tracking_days",
+   "fieldtype": "Int",
+   "label": "Container Tracking Days",
+   "default": "45",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "tanesw_delivery_place_code",
+   "fieldtype": "Data",
+   "label": "Delivery Place Code"
+  },
+  {
+   "fieldname": "column_break_tanesw_values",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tanesw_port_charge_check_mode",
+   "fieldtype": "Select",
+   "label": "Port Charge Check Mode",
+   "options": "Warn\nBlock",
+   "default": "Warn",
+   "depends_on": "enable_tanesw_port_charge_check"
+  },
+  {
+   "fieldname": "tanesw_reception_date_mode",
+   "fieldtype": "Select",
+   "label": "Reception Date Mode",
+   "options": "Off\nWarn",
+   "default": "Off",
+   "depends_on": "enable_tanesw_reception_date_check"
+  },
+  {
+   "fieldname": "tanesw_terminal_ports_section",
+   "fieldtype": "Section Break",
+   "label": "Terminal Codes to Manifest Ports"
+  },
+  {
+   "fieldname": "tanesw_terminal_ports",
+   "fieldtype": "Table",
+   "label": "Terminal Ports",
+   "options": "TANeSW Terminal Port"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-26 16:00:00.000000",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
