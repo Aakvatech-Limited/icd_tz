@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import frappe
@@ -7,12 +8,15 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils.password import set_encrypted_password
 
 from icd_tz.tanesw.api.client import LOGIN_PATH, LOGIN_VALIDATION_PATH, TANeSWClient
-from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable
+from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 from icd_tz.tests.utils import get_test_company, get_test_icd_setting, set_test_icd_setting
 
 
 class FakeTANeSW(BaseHTTPRequestHandler):
-	"""Answers from the class-level `responses` map and records every request"""
+	"""Answers from the class-level `responses` map and records every request
+
+	An answer is (status, headers, payload) or (status, headers, payload, seconds to wait first).
+	"""
 
 	responses: dict = {}
 	received: list = []
@@ -29,7 +33,8 @@ class FakeTANeSW(BaseHTTPRequestHandler):
 		self.received.append({"path": path, "body": body, "authorization": self.headers.get("Authorization")})
 
 		answers = self.responses.get(path) or [(404, {}, {"message": "unknown path"})]
-		status, headers, payload = answers.pop(0) if len(answers) > 1 else answers[0]
+		status, headers, payload, *delay = answers.pop(0) if len(answers) > 1 else answers[0]
+		time.sleep(delay[0] if delay else 0)
 		self.send_response(status)
 		for key, value in headers.items():
 			self.send_header(key, value)
@@ -38,6 +43,13 @@ class FakeTANeSW(BaseHTTPRequestHandler):
 
 	def log_message(self, *args):
 		pass
+
+	def handle(self):
+		# the client gave up on a slow answer and closed the connection
+		try:
+			super().handle()
+		except (BrokenPipeError, ConnectionResetError):
+			pass
 
 
 class TestTANeSWClient(FrappeTestCase):
@@ -152,3 +164,74 @@ class TestTANeSWClient(FrappeTestCase):
 		self.assertTrue(Outage(self.company).is_paused)
 		self.assertFalse(Outage("_Test Other Company").is_paused)
 		self.assertRaises(TANeSWPaused, client.authenticate)
+
+	def test_login_timeout_is_retried_once(self):
+		self.set_tanesw_settings(tanesw_base_url=self.base_url, tanesw_request_timeout=1)
+		FakeTANeSW.responses[LOGIN_VALIDATION_PATH] = [(200, {}, {}, 1.5), (200, {}, {})]
+
+		self.assertEqual(TANeSWClient(self.company).authenticate(), "token-1")
+
+		validations = [request for request in FakeTANeSW.received if request["path"] == LOGIN_VALIDATION_PATH]
+		self.assertEqual(len(validations), 2)
+
+	def test_read_timeout_is_retried_once_then_pauses(self):
+		self.set_tanesw_settings(tanesw_base_url=self.base_url, tanesw_request_timeout=1)
+		FakeTANeSW.responses["/data"] = [(200, {}, {}, 1.5)]
+
+		with self.assertRaisesRegex(TANeSWUnreachable, "nothing was changed"):
+			TANeSWClient(self.company).get("/data")
+
+		self.assertEqual(len([request for request in FakeTANeSW.received if request["path"] == "/data"]), 2)
+		self.assertTrue(Outage(self.company).is_paused)
+
+	def test_write_timeout_is_not_retried(self):
+		self.set_tanesw_settings(
+			tanesw_base_url=self.base_url, tanesw_request_timeout=1, enable_tanesw_write_operations=1
+		)
+		FakeTANeSW.responses["/write"] = [(200, {}, {}, 1.5)]
+
+		with self.assertRaisesRegex(TANeSWUnreachable, "check it on TANeSW"):
+			TANeSWClient(self.company).post("/write", {}, is_write=True)
+
+		self.assertEqual(len([request for request in FakeTANeSW.received if request["path"] == "/write"]), 1)
+
+	def test_user_request_still_tries_and_lifts_the_pause(self):
+		Outage(self.company).pause("test")
+		FakeTANeSW.responses["/data"] = [(200, {}, {"rows": 1})]
+		frappe.local.request = object()
+		try:
+			self.assertEqual(TANeSWClient(self.company).get("/data"), {"rows": 1})
+		finally:
+			del frappe.local.request
+
+		self.assertFalse(Outage(self.company).is_paused)
+
+	def test_pause_logs_once_with_its_company(self):
+		filters = {"reference_doctype": "Company", "reference_name": self.company}
+		before = frappe.db.count("Error Log", filters)
+
+		Outage(self.company).pause("first")
+		Outage(self.company).pause("second")
+
+		self.assertEqual(frappe.db.count("Error Log", filters), before + 1)
+
+	def test_pause_lifts_on_its_own(self):
+		outage = Outage(self.company)
+		frappe.cache.set_value(outage.cache_key, {"until": "soon"}, expires_in_sec=1)
+		self.assertTrue(outage.is_paused)
+
+		time.sleep(1.2)
+
+		self.assertFalse(outage.is_paused)
+
+	def test_job_errors_are_silent_during_an_outage(self):
+		try:
+			raise TANeSWPaused("paused")
+		except TANeSWPaused:
+			self.assertIsNone(log_error("Company", self.company, title="job failed"))
+
+	def test_token_cache_is_separate_per_login(self):
+		first_key = TANeSWClient(self.company).token_cache_key
+		self.set_tanesw_settings(tanesw_base_url=self.base_url, tanesw_id="JANE.DOE")
+
+		self.assertNotEqual(TANeSWClient(self.company).token_cache_key, first_key)
