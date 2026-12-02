@@ -85,6 +85,7 @@
   "tanesw_values_section",
   "tanesw_container_tracking_days",
   "tanesw_delivery_place_code",
+  "tanesw_user_role",
   "column_break_tanesw_values",
   "tanesw_port_charge_check_mode",
   "tanesw_reception_date_mode",
@@ -524,6 +525,13 @@
    "label": "Delivery Place Code"
   },
   {
+   "fieldname": "tanesw_user_role",
+   "fieldtype": "Link",
+   "label": "TANeSW User Role",
+   "options": "Role",
+   "description": "Users with this role can use TANeSW for this company. System Manager always can."
+  },
+  {
    "fieldname": "column_break_tanesw_values",
    "fieldtype": "Column Break"
   },
@@ -557,7 +565,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 10:00:00.000000",
+ "modified": "2026-12-02 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",

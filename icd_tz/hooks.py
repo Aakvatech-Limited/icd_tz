@@ -80,7 +80,7 @@ before_install = "icd_tz.install.before_install"
 after_install = [
 	"icd_tz.patches.create_custom_fields.execute",
 	"icd_tz.patches.create_property_setters.execute",
-	"icd_tz.patches.create_tanesw_roles.execute",
+	"icd_tz.patches.create_tanesw_user_role.execute",
 ]
 after_migrate = [
 	"icd_tz.patches.create_custom_fields.execute",
