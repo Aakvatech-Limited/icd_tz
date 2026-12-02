@@ -22,6 +22,7 @@ class ICDSetting(Document):
 		self.validate_storage_days()
 		self.validate_expense_types()
 		self.validate_port_storage_days()
+		self.validate_tanesw_terminal_ports()
 
 	def validate_storage_days(self):
 		storage_days = []
@@ -66,6 +67,21 @@ class ICDSetting(Document):
 		for cargo_type, rows in rows_by_cargo_type.items():
 			validate_port_storage_band_set(cargo_type, rows)
 			validate_port_storage_bands_cover_every_day(cargo_type, rows)
+
+	def validate_tanesw_terminal_ports(self):
+		"""One port per terminal code, or the manifest port is picked at random"""
+
+		terminal_codes = set()
+		for row in self.tanesw_terminal_ports:
+			row.terminal_code = (row.terminal_code or "").strip().upper()
+			if row.terminal_code in terminal_codes:
+				frappe.throw(
+					_("At Row#: {0}, Terminal Code {1} already exists").format(
+						row.idx, frappe.bold(row.terminal_code)
+					)
+				)
+
+			terminal_codes.add(row.terminal_code)
 
 
 def validate_port_storage_band_set(cargo_type: str, rows: list):
