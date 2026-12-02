@@ -86,6 +86,8 @@ after_migrate = [
 	"icd_tz.patches.create_property_setters.execute",
 ]
 
+fixtures = [{"dt": "Role", "filters": [["name", "in", ["TANeSW User", "TANeSW Manager"]]]}]
+
 # Uninstallation
 # ------------
 
