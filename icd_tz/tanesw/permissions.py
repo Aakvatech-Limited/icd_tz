@@ -2,8 +2,7 @@ import frappe
 from frappe import _
 
 TANESW_USER = "TANeSW User"
-TANESW_MANAGER = "TANeSW Manager"
-TANESW_ROLES = (TANESW_USER, TANESW_MANAGER, "System Manager")
+TANESW_ROLES = (TANESW_USER, "System Manager")
 
 
 def check_tanesw_access():
@@ -17,9 +16,7 @@ def check_tanesw_access():
 		return
 
 	frappe.throw(
-		_("Only users with the {0} or {1} role can use TANeSW").format(
-			frappe.bold(_(TANESW_USER)), frappe.bold(_(TANESW_MANAGER))
-		),
+		_("Only users with the {0} role can use TANeSW").format(frappe.bold(_(TANESW_USER))),
 		frappe.PermissionError,
 		title=_("Not Permitted"),
 	)
