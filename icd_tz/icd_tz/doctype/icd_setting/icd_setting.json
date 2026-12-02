@@ -355,209 +355,177 @@
   {
    "fieldname": "tanesw_tab",
    "fieldtype": "Tab Break",
-   "label": "TANeSW",
-   "permlevel": 1
+   "label": "TANeSW"
   },
   {
    "fieldname": "tanesw_connection_section",
    "fieldtype": "Section Break",
-   "label": "Connection",
-   "permlevel": 1
+   "label": "Connection"
   },
   {
    "fieldname": "tanesw_base_url",
    "fieldtype": "Data",
    "label": "Base URL",
-   "options": "URL",
-   "permlevel": 1
+   "options": "URL"
   },
   {
    "fieldname": "tanesw_environment",
    "fieldtype": "Select",
    "label": "Environment",
    "options": "Development\nTest\nProduction",
-   "default": "Development",
-   "permlevel": 1
+   "default": "Development"
   },
   {
    "fieldname": "column_break_tanesw_connection",
-   "fieldtype": "Column Break",
-   "permlevel": 1
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "tanesw_request_timeout",
    "fieldtype": "Int",
    "label": "Request Timeout (seconds)",
    "default": "30",
-   "non_negative": 1,
-   "permlevel": 1
+   "non_negative": 1
   },
   {
    "fieldname": "tanesw_verify_tls",
    "fieldtype": "Check",
    "label": "Verify TLS",
-   "default": "1",
-   "permlevel": 1
+   "default": "1"
   },
   {
    "fieldname": "tanesw_token_cache_duration",
    "fieldtype": "Int",
    "label": "Token Cache Duration (seconds)",
    "default": "1800",
-   "non_negative": 1,
-   "permlevel": 1
+   "non_negative": 1
   },
   {
    "fieldname": "tanesw_login_section",
    "fieldtype": "Section Break",
    "label": "Login",
-   "description": "The warehouse code is the ICD Code on the first tab.",
-   "permlevel": 1
+   "description": "The warehouse code is the ICD Code on the first tab."
   },
   {
    "fieldname": "tanesw_id",
    "fieldtype": "Data",
-   "label": "TANeSW ID",
-   "permlevel": 1
+   "label": "TANeSW ID"
   },
   {
    "fieldname": "tanesw_password",
    "fieldtype": "Password",
-   "label": "TANeSW Password",
-   "permlevel": 1
+   "label": "TANeSW Password"
   },
   {
    "fieldname": "tanesw_role_code",
    "fieldtype": "Data",
-   "label": "Role Code",
-   "permlevel": 1
+   "label": "Role Code"
   },
   {
    "fieldname": "column_break_tanesw_login",
-   "fieldtype": "Column Break",
-   "permlevel": 1
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "tanesw_company_tin",
    "fieldtype": "Data",
-   "label": "Company TIN",
-   "permlevel": 1
+   "label": "Company TIN"
   },
   {
    "fieldname": "tanesw_company_code",
    "fieldtype": "Data",
-   "label": "Company Code",
-   "permlevel": 1
+   "label": "Company Code"
   },
   {
    "fieldname": "tanesw_company_type",
    "fieldtype": "Data",
-   "label": "Company Type",
-   "permlevel": 1
+   "label": "Company Type"
   },
   {
    "fieldname": "tanesw_switches_section",
    "fieldtype": "Section Break",
-   "label": "Switches",
-   "permlevel": 1
+   "label": "Switches"
   },
   {
    "fieldname": "enable_tanesw_read_sync",
    "fieldtype": "Check",
    "label": "Enable Read Sync",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "enable_tanesw_write_operations",
    "fieldtype": "Check",
    "label": "Enable Write Operations",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "tanesw_test_mode",
    "fieldtype": "Check",
    "label": "Test Mode (nothing sent to TANeSW)",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "column_break_tanesw_switches",
-   "fieldtype": "Column Break",
-   "permlevel": 1
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "enable_tanesw_icd_link",
    "fieldtype": "Check",
    "label": "Link Carry-Ins to ICD",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "enable_tanesw_manifest_sync",
    "fieldtype": "Check",
    "label": "Enable Manifest Sync",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "enable_tanesw_anomaly_tracking",
    "fieldtype": "Check",
    "label": "Enable Anomaly Tracking",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "column_break_tanesw_checks",
-   "fieldtype": "Column Break",
-   "permlevel": 1
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "enable_tanesw_reception_date_check",
    "fieldtype": "Check",
    "label": "Enable Reception Date Check",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "enable_tanesw_port_charge_check",
    "fieldtype": "Check",
    "label": "Enable Port Charge Check",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "allow_best_pick_without_manifest",
    "fieldtype": "Check",
    "label": "Allow Best Pick Without Manifest",
-   "default": "0",
-   "permlevel": 1
+   "default": "0"
   },
   {
    "fieldname": "tanesw_values_section",
    "fieldtype": "Section Break",
-   "label": "Values",
-   "permlevel": 1
+   "label": "Values"
   },
   {
    "fieldname": "tanesw_container_tracking_days",
    "fieldtype": "Int",
    "label": "Container Tracking Days",
    "default": "45",
-   "non_negative": 1,
-   "permlevel": 1
+   "non_negative": 1
   },
   {
    "fieldname": "tanesw_delivery_place_code",
    "fieldtype": "Data",
-   "label": "Delivery Place Code",
-   "permlevel": 1
+   "label": "Delivery Place Code"
   },
   {
    "fieldname": "column_break_tanesw_values",
-   "fieldtype": "Column Break",
-   "permlevel": 1
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "tanesw_port_charge_check_mode",
@@ -565,8 +533,7 @@
    "label": "Port Charge Check Mode",
    "options": "Warn\nBlock",
    "default": "Warn",
-   "depends_on": "enable_tanesw_port_charge_check",
-   "permlevel": 1
+   "depends_on": "enable_tanesw_port_charge_check"
   },
   {
    "fieldname": "tanesw_reception_date_mode",
@@ -574,26 +541,23 @@
    "label": "Reception Date Mode",
    "options": "Off\nWarn",
    "default": "Off",
-   "depends_on": "enable_tanesw_reception_date_check",
-   "permlevel": 1
+   "depends_on": "enable_tanesw_reception_date_check"
   },
   {
    "fieldname": "tanesw_terminal_ports_section",
    "fieldtype": "Section Break",
-   "label": "Terminal Codes to Manifest Ports",
-   "permlevel": 1
+   "label": "Terminal Codes to Manifest Ports"
   },
   {
    "fieldname": "tanesw_terminal_ports",
    "fieldtype": "Table",
    "label": "Terminal Ports",
-   "options": "TANeSW Terminal Port",
-   "permlevel": 1
+   "options": "TANeSW Terminal Port"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 10:00:00.000000",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
@@ -609,22 +573,6 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "role": "System Manager"
-  },
-  {
-   "read": 1,
-   "role": "TANeSW Manager"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "role": "TANeSW Manager"
   }
  ],
  "row_format": "Dynamic",
