@@ -165,6 +165,29 @@ class TANeSWClient:
 		)
 		frappe.throw(message.format(reason), exc=TANeSWUnreachable, title=_("TANeSW Not Responding"))
 
+	def check_user_access(self):
+		"""Raise PermissionError unless the user holds the TANeSW User Role of this company
+
+		Whitelisted TANeSW methods call this first, then act as the user, with DocType permissions applied.
+		Not frappe.only_for, which lets every user through while tests run.
+		"""
+
+		roles = set(frappe.get_roles())
+		if frappe.session.user == "Administrator" or "System Manager" in roles:
+			return
+
+		role = self.settings.tanesw_user_role
+		if role and role in roles:
+			return
+
+		frappe.throw(
+			_("You need the TANeSW User Role set on the ICD Setting of {0} to use TANeSW").format(
+				frappe.bold(self.company)
+			),
+			frappe.PermissionError,
+			title=_("Not Permitted"),
+		)
+
 	def check_write_allowed(self):
 		if cint(self.settings.tanesw_test_mode):
 			frappe.throw(

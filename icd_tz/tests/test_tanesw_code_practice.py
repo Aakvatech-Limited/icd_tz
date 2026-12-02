@@ -16,7 +16,7 @@ FORBIDDEN_CALLS = {
 	"frappe.connect": "opens a database connection outside the request",
 	"frappe.init": "opens a site context outside the request",
 }
-PERMISSION_CHECKS = {"check_tanesw_access", "frappe.has_permission"}
+PERMISSION_CHECKS = {"frappe.has_permission"}
 BYPASS_FLAGS = {"ignore_permissions", "ignore_mandatory"}
 YEAR = re.compile(r"\b(19|20)\d{2}\b")
 
@@ -199,7 +199,7 @@ class TestTANeSWCodePractice(FrappeTestCase):
 				continue
 
 			name = get_call_name(node)
-			if name in PERMISSION_CHECKS or name.endswith(".check_permission"):
+			if name in PERMISSION_CHECKS or name.endswith((".check_permission", ".check_user_access")):
 				return True
 
 		return False
