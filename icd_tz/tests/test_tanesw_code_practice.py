@@ -16,6 +16,7 @@ FORBIDDEN_CALLS = {
 	"frappe.connect": "opens a database connection outside the request",
 	"frappe.init": "opens a site context outside the request",
 }
+PERMISSION_CHECKS = {"frappe.has_permission"}
 BYPASS_FLAGS = {"ignore_permissions", "ignore_mandatory"}
 YEAR = re.compile(r"\b(19|20)\d{2}\b")
 
@@ -173,6 +174,35 @@ class TestTANeSWCodePractice(FrappeTestCase):
 			else None
 		)
 		return not (isinstance(methods, ast.List) and len(methods.elts) == 1)
+
+	def test_whitelisted_methods_check_permissions(self):
+		"""A TANeSW role acts with its DocType permissions, never with system-level rights"""
+
+		breaks = []
+		for file in get_tanesw_files():
+			for node in ast.walk(file.tree):
+				if (
+					isinstance(node, ast.FunctionDef)
+					and self.is_whitelisted(node)
+					and not self.checks_permission(node)
+				):
+					breaks.append(f"{file.get_location(node)} {node.name}")
+
+		self.assert_no_breaks(breaks, "Whitelisted method without a permission check")
+
+	def is_whitelisted(self, function: ast.FunctionDef) -> bool:
+		return any("frappe.whitelist" in ast.unparse(decorator) for decorator in function.decorator_list)
+
+	def checks_permission(self, function: ast.FunctionDef) -> bool:
+		for node in ast.walk(function):
+			if not isinstance(node, ast.Call):
+				continue
+
+			name = get_call_name(node)
+			if name in PERMISSION_CHECKS or name.endswith((".check_permission", ".check_user_access")):
+				return True
+
+		return False
 
 	def test_no_dated_decisions_in_comments(self):
 		breaks = [
