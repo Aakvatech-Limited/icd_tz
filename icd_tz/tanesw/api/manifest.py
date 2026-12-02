@@ -1,0 +1,154 @@
+from icd_tz.tanesw.api.client import TANeSWClient
+
+MANIFEST_PATH = "/cgm/api/v1/cgme/mnfs/imp/imp-mnfs"
+BL_LIST_PATH = f"{MANIFEST_PATH}/mrn"
+TRANSFER_PATH = "/cgm/api/v1/cgme/trsf/icd/dcla"
+TRACKING_PATH = "/cgm/api/v1/cgme/trkng"
+DELIVERY_ORDER_PATH = "/esw/api/v1/eswe/cag/do"
+SEA_TRANSPORT_MODE = "10"
+
+
+def get_manifest_list(
+	client: TANeSWClient, date_from: str, date_to: str, mrn: str | None = None, page: int = 0, size: int = 10
+) -> dict:
+	params = {
+		"page": int(page),
+		"size": int(size),
+		"srchDtFrom": date_from,
+		"srchDtTo": date_to,
+		"trptModeCd": SEA_TRANSPORT_MODE,
+		"srchTp": "mrn",
+		"srchTpCn": mrn,
+	}
+	return client.get(f"{MANIFEST_PATH}/info", params)
+
+
+def get_manifest(client: TANeSWClient, mrn: str) -> dict:
+	return client.get(f"{MANIFEST_PATH}/{mrn}")
+
+
+def get_manifest_excel(client: TANeSWClient, mrn: str) -> bytes:
+	"""The 5-sheet official manifest Excel file"""
+
+	return client.get_file(f"{MANIFEST_PATH}/excel-dwnl", {"mrn": mrn})
+
+
+def get_bl_list(client: TANeSWClient, mrn: str, page: int = 0, size: int = 50) -> dict:
+	return client.get(
+		BL_LIST_PATH, {"mrn": mrn, "trptModeCd": SEA_TRANSPORT_MODE, "page": page, "size": size}
+	)
+
+
+def get_bl_containers(client: TANeSWClient, mrn: str, page: int = 0, size: int = 50) -> dict:
+	return client.get(f"{MANIFEST_PATH}/bl", {"key": mrn, "page": page, "size": size})
+
+
+def search_transfers(
+	client: TANeSWClient,
+	mrn: str | None = None,
+	date_from: str | None = None,
+	date_to: str | None = None,
+	page: int = 0,
+	size: int = 100,
+	declaration_no: str | None = None,
+	container_no: str | None = None,
+	departure_warehouse_code: str | None = None,
+) -> dict:
+	"""TANeSW ignores mrn, srchDtStrt, srchDtEnd and srchDtTp: only these names filter the list"""
+
+	params = {
+		"page": page,
+		"size": size,
+		"srchMrn": mrn,
+		"srchDtTpFrom": date_from,
+		"srchDtTpTo": date_to,
+		"srchDclrNo": declaration_no,
+		"srchCntrNo": container_no,
+		"srchDptrWrhsCd": departure_warehouse_code,
+	}
+	return client.get(TRANSFER_PATH, params)
+
+
+def get_transfer_detail(client: TANeSWClient, declaration_no: str) -> dict:
+	return client.get(f"{TRANSFER_PATH}/{declaration_no}")
+
+
+def search_usable_cargo(
+	client: TANeSWClient,
+	date_from: str | None = None,
+	date_to: str | None = None,
+	cargo_type: str = "C",
+	mrn: str | None = None,
+	page: int = 0,
+	size: int = 25,
+) -> dict:
+	"""Manifests with cargo still available to declare to an ICD (screen cgme0301003q)
+
+	Only the srch-prefixed names filter this list; plain names return no rows.
+	"""
+
+	params = {
+		"page": page,
+		"size": size,
+		"srchArvlDtFrom": date_from,
+		"srchArvlDtTo": date_to,
+		"srchCagTp": cargo_type,
+		"srchMrn": mrn,
+	}
+	return client.get(f"{TRANSFER_PATH}/trgt", params)
+
+
+def get_declaration_template(client: TANeSWClient, mrn: str) -> dict:
+	"""The skeleton of a new ICD transfer declaration, with the port to ICD warehouse pair filled in"""
+
+	return client.get(f"{TRANSFER_PATH}/trgt/{(mrn or '').strip()}")
+
+
+def get_available_containers(
+	client: TANeSWClient,
+	mrn: str,
+	declaration_no: str = "",
+	crn: str = "",
+	cargo_type: str = "CDD",
+	is_bulk: str = "N",
+	page: int = 0,
+	size: int = 50,
+) -> dict:
+	"""Containers TANeSW still considers declarable for this MRN
+
+	Works without a draft declaration. CDD is the ICD transfer declaration class.
+	"""
+
+	params = {
+		"page": page,
+		"size": size,
+		"mrn": mrn,
+		"cagDclrTpCd": cargo_type or "CDD",
+		"isBulk": is_bulk or "N",
+		"dclrNo": declaration_no,
+		"crn": crn,
+	}
+	return client.get(f"{TRANSFER_PATH}/trgt/cntr", params)
+
+
+def search_crn(client: TANeSWClient, container_no: str | None = None, bl_no: str | None = None) -> dict:
+	params = {"srchCntrNo": container_no} if container_no else {"srchBlNo": bl_no}
+	return client.get(f"{TRACKING_PATH}/srch", params)
+
+
+def get_crn_history(client: TANeSWClient, crn: str) -> dict:
+	return client.get(f"{TRACKING_PATH}/{crn}")
+
+
+def get_delivery_order_bl_info(client: TANeSWClient, crn: str) -> dict:
+	return client.get(f"{DELIVERY_ORDER_PATH}/bl-info/{crn}")
+
+
+def get_delivery_order_list(
+	client: TANeSWClient, crn: str | None = None, page: int = 0, size: int = 50
+) -> dict:
+	return client.get(f"{DELIVERY_ORDER_PATH}/list", {"page": page, "size": size, "crn": crn})
+
+
+def submit_transfer(client: TANeSWClient, payload: dict) -> dict:
+	return client.post(TRANSFER_PATH, payload, is_write=True)
