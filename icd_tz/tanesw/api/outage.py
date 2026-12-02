@@ -51,6 +51,8 @@ class Outage:
 				f"{format_datetime(until, 'HH:mm')}",
 				message=f"Reason: {reason}. Background TANeSW jobs are skipped for {PAUSE_MINUTES} minutes "
 				"and then try again. A user's action still tries TANeSW and lifts the pause when it gets an answer.",
+				reference_doctype="Company",
+				reference_name=self.company,
 			)
 
 	def resume(self):
@@ -64,10 +66,14 @@ class Outage:
 			raise TANeSWPaused(f"TANeSW paused after an outage until {status.get('until')}")
 
 
-def log_error(title: str | None = None, message: str | None = None):
+def log_error(
+	reference_doctype: str, reference_name: str, title: str | None = None, message: str | None = None
+):
 	"""frappe.log_error for background jobs, silent for outage failures that the pause logged once"""
 
 	if isinstance(sys.exc_info()[1], TANeSWPaused | TANeSWUnreachable):
 		return None
 
-	return frappe.log_error(title=title, message=message)
+	return frappe.log_error(
+		title=title, message=message, reference_doctype=reference_doctype, reference_name=reference_name
+	)
