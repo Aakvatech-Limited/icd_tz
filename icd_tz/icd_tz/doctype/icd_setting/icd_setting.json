@@ -65,11 +65,12 @@
   "tanesw_login_section",
   "tanesw_id",
   "tanesw_password",
-  "tanesw_role_code",
   "column_break_tanesw_login",
   "tanesw_company_tin",
-  "tanesw_company_code",
   "tanesw_company_type",
+  "column_break_tavl",
+  "tanesw_company_code",
+  "tanesw_role_code",
   "tanesw_switches_section",
   "enable_tanesw_read_sync",
   "enable_tanesw_write_operations",
@@ -84,11 +85,12 @@
   "allow_best_pick_without_manifest",
   "tanesw_values_section",
   "tanesw_container_tracking_days",
-  "tanesw_delivery_place_code",
-  "tanesw_user_role",
-  "column_break_tanesw_values",
   "tanesw_port_charge_check_mode",
+  "column_break_tanesw_values",
+  "tanesw_delivery_place_code",
   "tanesw_reception_date_mode",
+  "column_break_pqku",
+  "tanesw_user_role",
   "tanesw_terminal_ports_section",
   "tanesw_terminal_ports"
  ],
@@ -370,41 +372,41 @@
    "options": "URL"
   },
   {
+   "default": "Development",
    "fieldname": "tanesw_environment",
    "fieldtype": "Select",
    "label": "Environment",
-   "options": "Development\nTest\nProduction",
-   "default": "Development"
+   "options": "Development\nTest\nProduction"
   },
   {
    "fieldname": "column_break_tanesw_connection",
    "fieldtype": "Column Break"
   },
   {
+   "default": "30",
    "fieldname": "tanesw_request_timeout",
    "fieldtype": "Int",
    "label": "Request Timeout (seconds)",
-   "default": "30",
    "non_negative": 1
   },
   {
+   "default": "1",
    "fieldname": "tanesw_verify_tls",
    "fieldtype": "Check",
-   "label": "Verify TLS",
-   "default": "1"
+   "label": "Verify TLS"
   },
   {
+   "default": "1800",
    "fieldname": "tanesw_token_cache_duration",
    "fieldtype": "Int",
    "label": "Token Cache Duration (seconds)",
-   "default": "1800",
    "non_negative": 1
   },
   {
+   "description": "The warehouse code is the ICD Code on the first tab.",
    "fieldname": "tanesw_login_section",
    "fieldtype": "Section Break",
-   "label": "Login",
-   "description": "The warehouse code is the ICD Code on the first tab."
+   "label": "Login"
   },
   {
    "fieldname": "tanesw_id",
@@ -446,66 +448,66 @@
    "label": "Switches"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_read_sync",
    "fieldtype": "Check",
-   "label": "Enable Read Sync",
-   "default": "0"
+   "label": "Enable Read Sync"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_write_operations",
    "fieldtype": "Check",
-   "label": "Enable Write Operations",
-   "default": "0"
+   "label": "Enable Write Operations"
   },
   {
+   "default": "0",
    "fieldname": "tanesw_test_mode",
    "fieldtype": "Check",
-   "label": "Test Mode (nothing sent to TANeSW)",
-   "default": "0"
+   "label": "Test Mode (nothing sent to TANeSW)"
   },
   {
    "fieldname": "column_break_tanesw_switches",
    "fieldtype": "Column Break"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_icd_link",
    "fieldtype": "Check",
-   "label": "Link Carry-Ins to ICD",
-   "default": "0"
+   "label": "Link Carry-Ins to ICD"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_manifest_sync",
    "fieldtype": "Check",
-   "label": "Enable Manifest Sync",
-   "default": "0"
+   "label": "Enable Manifest Sync"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_anomaly_tracking",
    "fieldtype": "Check",
-   "label": "Enable Anomaly Tracking",
-   "default": "0"
+   "label": "Enable Anomaly Tracking"
   },
   {
    "fieldname": "column_break_tanesw_checks",
    "fieldtype": "Column Break"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_reception_date_check",
    "fieldtype": "Check",
-   "label": "Enable Reception Date Check",
-   "default": "0"
+   "label": "Enable Reception Date Check"
   },
   {
+   "default": "0",
    "fieldname": "enable_tanesw_port_charge_check",
    "fieldtype": "Check",
-   "label": "Enable Port Charge Check",
-   "default": "0"
+   "label": "Enable Port Charge Check"
   },
   {
+   "default": "0",
    "fieldname": "allow_best_pick_without_manifest",
    "fieldtype": "Check",
-   "label": "Allow Best Pick Without Manifest",
-   "default": "0"
+   "label": "Allow Best Pick Without Manifest"
   },
   {
    "fieldname": "tanesw_values_section",
@@ -513,10 +515,10 @@
    "label": "Values"
   },
   {
+   "default": "45",
    "fieldname": "tanesw_container_tracking_days",
    "fieldtype": "Int",
    "label": "Container Tracking Days",
-   "default": "45",
    "non_negative": 1
   },
   {
@@ -525,31 +527,31 @@
    "label": "Delivery Place Code"
   },
   {
+   "description": "Users with this role can use TANeSW for this company. System Manager always can.",
    "fieldname": "tanesw_user_role",
    "fieldtype": "Link",
    "label": "TANeSW User Role",
-   "options": "Role",
-   "description": "Users with this role can use TANeSW for this company. System Manager always can."
+   "options": "Role"
   },
   {
    "fieldname": "column_break_tanesw_values",
    "fieldtype": "Column Break"
   },
   {
+   "default": "Warn",
+   "depends_on": "enable_tanesw_port_charge_check",
    "fieldname": "tanesw_port_charge_check_mode",
    "fieldtype": "Select",
    "label": "Port Charge Check Mode",
-   "options": "Warn\nBlock",
-   "default": "Warn",
-   "depends_on": "enable_tanesw_port_charge_check"
+   "options": "Warn\nBlock"
   },
   {
+   "default": "Off",
+   "depends_on": "enable_tanesw_reception_date_check",
    "fieldname": "tanesw_reception_date_mode",
    "fieldtype": "Select",
    "label": "Reception Date Mode",
-   "options": "Off\nWarn",
-   "default": "Off",
-   "depends_on": "enable_tanesw_reception_date_check"
+   "options": "Off\nWarn"
   },
   {
    "fieldname": "tanesw_terminal_ports_section",
@@ -561,11 +563,19 @@
    "fieldtype": "Table",
    "label": "Terminal Ports",
    "options": "TANeSW Terminal Port"
+  },
+  {
+   "fieldname": "column_break_tavl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_pqku",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 11:00:00.000000",
+ "modified": "2026-12-02 16:51:51.288750",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
