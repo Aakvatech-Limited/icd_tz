@@ -316,6 +316,17 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.assertTrue(frappe.db.get_value(DOCTYPE, {"container_no": OTHER_BOX}, "is_reallocated"))
 		self.assertEqual(len(self.get_alerts()), 1)
 
+	def test_container_our_own_change_removed_is_not_a_reallocation(self):
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+		self.tanesw.boxes = [BOX]
+		with patch.object(container, "is_removed_by_our_change", return_value=True):
+			self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [])
+		self.assertEqual(self.get_alerts(), [])
+		self.assertTrue(frappe.db.get_value(DOCTYPE, {"container_no": OTHER_BOX}, "is_reallocated"))
+
 	def test_removed_container_back_on_our_bills_is_added(self):
 		self.tanesw.boxes = [BOX, OTHER_BOX]
 		self.run_tracker()
