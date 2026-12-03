@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class ContainerAllocationDetail(Document):
+class TransferDeclarationVehicle(Document):
 	pass

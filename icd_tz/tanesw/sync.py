@@ -39,11 +39,12 @@ class MirrorSync:
 		doc.last_synced = now_datetime()
 		# mirror DocTypes are read-only for every role: only the sync writes them
 		doc.flags.ignore_permissions = True
+		doc.flags.from_tanesw = True
 		doc.save()
 		return doc
 
-	def sync_allocations(self, date_from: str, date_to: str) -> list[str]:
-		"""Container Allocations approved in the date range, with their TANeSW Containers"""
+	def sync_transfer_declarations(self, date_from: str, date_to: str) -> list[str]:
+		"""Transfer Declarations approved in the date range, with their TANeSW Containers"""
 
 		rows = get_all_rows(
 			lambda page: search_transfers(
@@ -55,7 +56,7 @@ class MirrorSync:
 		names = []
 		for row in rows:
 			try:
-				names.append(self.sync_allocation(row["dclrNo"]).name)
+				names.append(self.sync_transfer_declaration(row["dclrNo"]).name)
 			except (TANeSWPaused, TANeSWUnreachable):
 				raise
 			except frappe.ValidationError:
@@ -63,24 +64,24 @@ class MirrorSync:
 				log_error(
 					reference_doctype="Company",
 					reference_name=self.company,
-					title=f"TANeSW allocation sync failed for {row['dclrNo']}",
+					title=f"TANeSW declaration sync failed for {row['dclrNo']}",
 					message=frappe.get_traceback(),
 				)
 				frappe.clear_messages()
 
 		return names
 
-	def sync_allocation(self, declaration_no: str):
+	def sync_transfer_declaration(self, declaration_no: str):
 		detail = get_content(get_transfer_detail(self.client, declaration_no), "trsfIcdDcla") or {}
 		# containers are keyed by MRN: without it every sync would add them again
 		if not detail.get("mrn"):
 			frappe.throw(
-				_("TANeSW returned allocation {0} without an MRN").format(frappe.bold(declaration_no)),
-				title=_("TANeSW Allocation Incomplete"),
+				_("TANeSW returned declaration {0} without an MRN").format(frappe.bold(declaration_no)),
+				title=_("TANeSW Declaration Incomplete"),
 			)
 
-		allocation = self.get_or_new("Container Allocation", {"declaration_no": declaration_no})
-		allocation.update(
+		declaration = self.get_or_new("Transfer Declaration", {"declaration_no": declaration_no})
+		declaration.update(
 			{
 				"mrn": detail.get("mrn"),
 				"crn": detail.get("crn"),
@@ -92,24 +93,24 @@ class MirrorSync:
 			}
 		)
 		containers = detail.get("trsfIcdCntrRList") or []
-		allocation.set("containers", [get_allocation_detail(row) for row in containers])
-		self.save(allocation)
+		declaration.set("containers", [get_declaration_container(row) for row in containers])
+		self.save(declaration)
 
 		for row in containers:
-			self.sync_container(allocation, row)
+			self.sync_container(declaration, row)
 
-		return allocation
+		return declaration
 
-	def sync_container(self, allocation, row: dict):
+	def sync_container(self, declaration, row: dict):
 		container = self.get_or_new(
-			"TANeSW Container", {"mrn": allocation.mrn, "container_no": row["cntrNo"]}
+			"TANeSW Container", {"mrn": declaration.mrn, "container_no": row["cntrNo"]}
 		)
 		container.update(
 			{
-				"crn": row.get("crn") or allocation.crn,
+				"crn": row.get("crn") or declaration.crn,
 				"bl_no": row.get("mblNo") or row.get("blNo"),
 				"hbl_no": row.get("hblNo"),
-				"container_allocation": allocation.name,
+				"transfer_declaration": declaration.name,
 				**get_container_identity(row),
 			}
 		)
@@ -158,12 +159,14 @@ def get_container_identity(row: dict) -> dict:
 	}
 
 
-def get_allocation_detail(row: dict) -> dict:
+def get_declaration_container(row: dict) -> dict:
 	return {
 		"container_no": row["cntrNo"],
 		**get_container_identity(row),
 		"cargo_type": row.get("cargTpCd"),
 		"status": row.get("prcssStatCd"),
+		# sent back as is when a returned declaration is submitted again
+		"tanesw_row": frappe.as_json(row),
 	}
 
 
@@ -177,24 +180,26 @@ def get_declaration_detail(row: dict) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def sync_allocations(company: str, date_from: str, date_to: str):
+def sync_transfer_declarations(company: str, date_from: str, date_to: str):
 	"""Queued: one sync reads many TANeSW pages and declarations"""
 
 	sync = MirrorSync(company)
 	sync.client.check_user_access()
 	sync.client.check_read_allowed()
-	frappe.enqueue(run_allocation_sync, queue="long", company=company, date_from=date_from, date_to=date_to)
+	frappe.enqueue(
+		run_transfer_declaration_sync, queue="long", company=company, date_from=date_from, date_to=date_to
+	)
 
 
-def enqueue_allocation_syncs():
-	"""Scheduler entry: Container Allocations of the last few days, one long job per company"""
+def enqueue_transfer_declaration_syncs():
+	"""Scheduler entry: Transfer Declarations of the last few days, one long job per company"""
 
 	for company in get_read_sync_companies():
 		frappe.enqueue(
-			run_allocation_sync,
+			run_transfer_declaration_sync,
 			queue="long",
 			timeout=1800,
-			job_id=f"tanesw_allocation_sync:{company}",
+			job_id=f"tanesw_transfer_declaration_sync:{company}",
 			deduplicate=True,
 			company=company,
 			date_from=str(add_days(nowdate(), -SCHEDULED_SYNC_DAYS)),
@@ -202,10 +207,10 @@ def enqueue_allocation_syncs():
 		)
 
 
-def run_allocation_sync(company: str, date_from: str, date_to: str):
+def run_transfer_declaration_sync(company: str, date_from: str, date_to: str):
 	sync = MirrorSync(company)
 	sync.client.check_read_allowed()
-	sync.sync_allocations(date_from, date_to)
+	sync.sync_transfer_declarations(date_from, date_to)
 
 
 @frappe.whitelist(methods=["POST"])
