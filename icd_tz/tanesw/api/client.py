@@ -286,9 +286,15 @@ def get_json(response: requests.Response) -> dict:
 		return {"status": "ok", "text": response.text}
 
 
+class TANeSWNotFound(frappe.DoesNotExistError):
+	"""TANeSW answered 404: it has no such record"""
+
+
 def throw_tanesw_error(response: requests.Response, path: str):
 	if response.status_code == 404:
-		frappe.throw(_("TANeSW resource not found: {0}").format(path), title=_("Not Found"))
+		frappe.throw(
+			_("TANeSW resource not found: {0}").format(path), exc=TANeSWNotFound, title=_("Not Found")
+		)
 
 	frappe.throw(
 		_("TANeSW returned HTTP {0} on {1}: {2}").format(
