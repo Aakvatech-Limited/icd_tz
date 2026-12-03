@@ -81,6 +81,7 @@ after_install = [
 	"icd_tz.patches.create_custom_fields.execute",
 	"icd_tz.patches.create_property_setters.execute",
 	"icd_tz.patches.create_tanesw_user_role.execute",
+	"icd_tz.patches.create_tanesw_vessel_allocation_notifications.execute",
 ]
 after_migrate = [
 	"icd_tz.patches.create_custom_fields.execute",
@@ -219,6 +220,10 @@ scheduler_events = {
 		],
 		"40 */4 * * *": [
 			"icd_tz.icd_tz.doctype.icd_container.icd_container.update_port_storage_days",
+		],
+		# offset off the hour, away from the port storage job at 40 */4
+		"10 */4 * * *": [
+			"icd_tz.tanesw.api.vessel.enqueue_allocation_watches",
 		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
