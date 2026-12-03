@@ -1,0 +1,206 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tansad_no",
+  "customs_declaration",
+  "booking_date",
+  "status",
+  "approved_on",
+  "column_break_identity",
+  "company",
+  "bl_no",
+  "consignee_name",
+  "clearing_agent_name",
+  "warehouse_code",
+  "inspection_zone",
+  "containers_section",
+  "pending_yard_bookings",
+  "containers",
+  "agencies_section",
+  "agencies",
+  "sync_section",
+  "last_synced",
+  "send_alerts"
+ ],
+ "fields": [
+  {
+   "fieldname": "tansad_no",
+   "fieldtype": "Data",
+   "label": "TANSAD No",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customs_declaration",
+   "fieldtype": "Link",
+   "label": "Customs Declaration",
+   "read_only": 1,
+   "options": "Customs Declaration"
+  },
+  {
+   "fieldname": "booking_date",
+   "fieldtype": "Date",
+   "label": "Booking Date",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "The inspection date the agent booked on TANeSW"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "label": "TANeSW Status",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "read_only": 1,
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bl_no",
+   "fieldtype": "Data",
+   "label": "B/L No",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "consignee_name",
+   "fieldtype": "Data",
+   "label": "Consignee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "clearing_agent_name",
+   "fieldtype": "Data",
+   "label": "Clearing Agent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "warehouse_code",
+   "fieldtype": "Data",
+   "label": "Location of Goods",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_zone",
+   "fieldtype": "Small Text",
+   "label": "Inspection Zone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "containers_section",
+   "fieldtype": "Section Break",
+   "label": "Containers"
+  },
+  {
+   "fieldname": "pending_yard_bookings",
+   "fieldtype": "Int",
+   "label": "Containers Without Yard Booking",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "containers",
+   "fieldtype": "Table",
+   "label": "Containers",
+   "read_only": 1,
+   "options": "Inspection Booking Container"
+  },
+  {
+   "fieldname": "agencies_section",
+   "fieldtype": "Section Break",
+   "label": "Agencies",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "agencies",
+   "fieldtype": "Table",
+   "label": "Agencies",
+   "read_only": 1,
+   "options": "Inspection Booking Agency"
+  },
+  {
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  },
+  {
+   "fieldname": "send_alerts",
+   "fieldtype": "Check",
+   "label": "Send Alerts",
+   "read_only": 1,
+   "default": "0",
+   "hidden": 1
+  }
+ ],
+ "links": [
+  {
+   "link_doctype": "In Yard Container Booking",
+   "link_fieldname": "inspection_booking"
+  }
+ ],
+ "modified": "2026-12-03 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Inspection Booking",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "autoname": "hash",
+ "in_create": 1,
+ "track_changes": 1,
+ "sort_field": "booking_date",
+ "sort_order": "DESC",
+ "title_field": "tansad_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "bl_no,consignee_name,booking_date",
+ "description": "A joint inspection the clearing agent booked on TANeSW for cargo at our ICD, read from TANeSW"
+}
