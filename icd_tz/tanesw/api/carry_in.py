@@ -41,7 +41,7 @@ SUBMIT_FIELDS = (
 )
 
 
-def on_reception_submit(doc, method=None):
+def on_reception_submit(doc):
 	"""Container Reception on_submit: queue the carry-in report when TANeSW writes are on for the company"""
 
 	if not cint(
