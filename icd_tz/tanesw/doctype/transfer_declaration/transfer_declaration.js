@@ -1,8 +1,18 @@
 const EDITABLE_STATUSES = ["", "A01", "A05", "D09"];
 const METHOD = "icd_tz.tanesw.api.transfer_declaration.";
+const APPROVED = "D06";
 
 frappe.ui.form.on("Transfer Declaration", {
   refresh(frm) {
+    if (frm.doc.status === APPROVED) {
+      for (const change_type of ["Amendment", "Cancellation"]) {
+        frm.add_custom_button(
+          __(change_type),
+          () => start_change(frm, change_type),
+          __("TANeSW")
+        );
+      }
+    }
     if (frm.is_new() || !EDITABLE_STATUSES.includes(frm.doc.status || ""))
       return;
 
@@ -99,4 +109,16 @@ function pick_containers(frm) {
       });
       dialog.show();
     });
+}
+
+function start_change(frm, change_type) {
+  frappe
+    .call({
+      method: "icd_tz.tanesw.api.declaration_change.start_change",
+      args: { declaration: frm.doc.name, change_type },
+      freeze: true,
+    })
+    .then(({ message: name }) =>
+      frappe.set_route("Form", "Transfer Declaration Change", name)
+    );
 }
