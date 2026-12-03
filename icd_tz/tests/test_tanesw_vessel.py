@@ -206,6 +206,7 @@ class TestTANeSWAllocationWatch(FrappeTestCase):
 		self.assertEqual(frappe.db.count("Notification", {"document_type": DOCTYPE}), 3)
 
 	def test_scheduler_queues_only_companies_with_read_sync(self):
+		set_test_icd_setting({"tanesw_id": "_TID", "tanesw_password": "_TPWD"}, self.company)
 		with patch.object(frappe, "enqueue") as enqueue:
 			vessel.enqueue_allocation_watches()
 		self.assertIn(self.company, [call.kwargs["company"] for call in enqueue.call_args_list])
