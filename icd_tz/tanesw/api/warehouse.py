@@ -48,23 +48,37 @@ def submit_carry_in(client: TANeSWClient, payload: dict) -> dict:
 
 def get_carry_out_list(
 	client: TANeSWClient,
-	date_from: str | None = None,
-	date_to: str | None = None,
+	date_from: str,
+	date_to: str,
+	report_status: str = "N,P,Y",
+	crn: str | None = None,
 	page: int = 0,
 	size: int = 50,
 ) -> dict:
+	params = {
+		"srchAprvDtFrom": date_from,
+		"srchAprvDtTo": date_to,
+		"srchRptStat": report_status,
+		"srchCrn": crn,
+		# the portal always sends the exit filter, empty for all
+		"srchExitCfrmYn": "",
+		"page": page,
+		"size": size,
+	}
+	return client.get(CARRY_OUT_PATH, params)
+
+
+def get_carry_out_detail(
+	client: TANeSWClient, carry_out_base_no: str, crn: str, warehouse_code: str, mrn: str | None = None
+) -> dict:
 	return client.get(
-		CARRY_OUT_PATH, {"srchAprvDtFrom": date_from, "srchAprvDtTo": date_to, "page": page, "size": size}
+		f"{CARRY_OUT_PATH}/{carry_out_base_no}", {"crn": crn, "wrhsCd": warehouse_code, "mrn": mrn}
 	)
 
 
-def get_carry_out_detail(client: TANeSWClient, carry_out_base_no: str) -> dict:
-	return client.get(f"{CARRY_OUT_PATH}/dtl", {"croBaseNo": carry_out_base_no})
-
-
-def get_carry_out_containers(client: TANeSWClient, carry_out_base_no: str) -> dict:
-	return client.get(f"{CARRY_OUT_PATH}/cntr", {"croBaseNo": carry_out_base_no})
+def register_carry_out(client: TANeSWClient, payload: dict) -> dict:
+	return client.post(CARRY_OUT_PATH, payload, is_write=True)
 
 
 def submit_carry_out(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{CARRY_OUT_PATH}/rgst", payload, is_write=True)
+	return client.post(f"{CARRY_OUT_PATH}/sbmt", payload, is_write=True)
