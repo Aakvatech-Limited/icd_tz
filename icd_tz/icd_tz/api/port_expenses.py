@@ -5,6 +5,7 @@ from frappe.utils import date_diff, flt, getdate
 
 from icd_tz.icd_tz.api.accounting_dimensions import build_dimension_name
 from icd_tz.icd_tz.api.utils import (
+	MOVED_STATUSES,
 	get_best_criteria,
 	get_country_of_destination,
 	get_icd_setting,
@@ -308,9 +309,11 @@ def price_expense_rows(rows: list, buying_price_list: str) -> list:
 
 
 def get_manifest_containers(manifest: str) -> list:
+	"""A box TANeSW took off or diverted never reached the port charges"""
+
 	return frappe.get_all(
 		"ICD Container",
-		filters={"manifest": manifest},
+		filters={"manifest": manifest, "status": ("not in", MOVED_STATUSES)},
 		fields=[
 			"name",
 			"container_no",
