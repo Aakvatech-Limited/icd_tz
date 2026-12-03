@@ -188,6 +188,13 @@ class TANeSWClient:
 			title=_("Not Permitted"),
 		)
 
+	def check_read_allowed(self):
+		if not cint(self.settings.enable_tanesw_read_sync):
+			frappe.throw(
+				_("TANeSW read sync is disabled on the ICD Setting of {0}").format(frappe.bold(self.company)),
+				title=_("TANeSW Sync Disabled"),
+			)
+
 	def check_write_allowed(self):
 		if cint(self.settings.tanesw_test_mode):
 			frappe.throw(
