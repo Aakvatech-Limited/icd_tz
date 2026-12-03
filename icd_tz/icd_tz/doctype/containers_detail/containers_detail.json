@@ -24,7 +24,10 @@
   "plug_type_of_reefer",
   "minimum_temperature",
   "maximum_temperature",
-  "has_order"
+  "has_order",
+  "tanesw_status",
+  "tanesw_reference_type",
+  "tanesw_reference"
  ],
  "fields": [
   {
@@ -124,13 +127,38 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Has Order"
+  },
+  {
+   "fieldname": "tanesw_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "TANeSW Status",
+   "options": "\nAdded\nRemoved\nDiverted\nTransferred In\nTransferred Out",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "tanesw_reference_type",
+   "fieldtype": "Link",
+   "label": "TANeSW Reference Type",
+   "options": "DocType",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "tanesw_reference",
+   "fieldtype": "Dynamic Link",
+   "label": "TANeSW Reference",
+   "options": "tanesw_reference_type",
+   "read_only": 1,
+   "allow_on_submit": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-09-23 12:59:49.797895",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "Containers Detail",
