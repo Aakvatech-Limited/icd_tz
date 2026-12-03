@@ -230,6 +230,10 @@ scheduler_events = {
 		"10 */4 * * *": [
 			"icd_tz.tanesw.api.vessel.enqueue_allocation_watches",
 		],
+		# Container Allocations, 50 past every sixth hour, clear of the other TANeSW jobs
+		"50 */6 * * *": [
+			"icd_tz.tanesw.sync.enqueue_allocation_syncs",
+		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
 		],

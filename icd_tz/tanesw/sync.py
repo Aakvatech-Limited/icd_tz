@@ -1,12 +1,14 @@
 import frappe
 from frappe import _
-from frappe.utils import cint, getdate, now_datetime
+from frappe.utils import add_days, cint, getdate, now_datetime, nowdate
 
-from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows
+from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows, get_read_sync_companies
 from icd_tz.tanesw.api.inspection import get_booking_detail
 from icd_tz.tanesw.api.manifest import get_transfer_detail, search_transfers
+from icd_tz.tanesw.api.outage import TANeSWPaused, TANeSWUnreachable, log_error
 
 PAGE_SIZE = 100
+SCHEDULED_SYNC_DAYS = 3
 
 
 def get_content(response: dict, key: str):
@@ -50,7 +52,23 @@ class MirrorSync:
 			"trsfIcdDclaTrgtList",
 			PAGE_SIZE,
 		)
-		return [self.sync_allocation(row["dclrNo"]).name for row in rows]
+		names = []
+		for row in rows:
+			try:
+				names.append(self.sync_allocation(row["dclrNo"]).name)
+			except (TANeSWPaused, TANeSWUnreachable):
+				raise
+			except frappe.ValidationError:
+				# one declaration TANeSW cannot answer for must not stop the others
+				log_error(
+					reference_doctype="Company",
+					reference_name=self.company,
+					title=f"TANeSW allocation sync failed for {row['dclrNo']}",
+					message=frappe.get_traceback(),
+				)
+				frappe.clear_messages()
+
+		return names
 
 	def sync_allocation(self, declaration_no: str):
 		detail = get_content(get_transfer_detail(self.client, declaration_no), "trsfIcdDcla") or {}
@@ -166,6 +184,22 @@ def sync_allocations(company: str, date_from: str, date_to: str):
 	sync.client.check_user_access()
 	sync.client.check_read_allowed()
 	frappe.enqueue(run_allocation_sync, queue="long", company=company, date_from=date_from, date_to=date_to)
+
+
+def enqueue_allocation_syncs():
+	"""Scheduler entry: Container Allocations of the last few days, one long job per company"""
+
+	for company in get_read_sync_companies():
+		frappe.enqueue(
+			run_allocation_sync,
+			queue="long",
+			timeout=1800,
+			job_id=f"tanesw_allocation_sync:{company}",
+			deduplicate=True,
+			company=company,
+			date_from=str(add_days(nowdate(), -SCHEDULED_SYNC_DAYS)),
+			date_to=nowdate(),
+		)
 
 
 def run_allocation_sync(company: str, date_from: str, date_to: str):
