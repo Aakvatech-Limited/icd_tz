@@ -238,6 +238,10 @@ scheduler_events = {
 		"50 */6 * * *": [
 			"icd_tz.tanesw.sync.enqueue_transfer_declaration_syncs",
 		],
+		# submitted amendments and cancellations, 5 past every second hour, clear of the other TANeSW jobs
+		"5 1-23/2 * * *": [
+			"icd_tz.tanesw.api.declaration_change.enqueue_change_refreshes",
+		],
 		# carry-ins held back by a TANeSW outage
 		"35 * * * *": [
 			"icd_tz.tanesw.api.carry_in.resend_waiting_carry_ins",

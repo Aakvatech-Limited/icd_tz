@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "is_removed",
+  "container_no",
+  "container_size",
+  "container_type",
+  "seal_no",
+  "cargo_type",
+  "tanesw_row"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "is_removed",
+   "fieldtype": "Check",
+   "label": "Remove",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Container No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "container_size",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Size",
+   "read_only": 1
+  },
+  {
+   "fieldname": "container_type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "seal_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Seal No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cargo_type",
+   "fieldtype": "Data",
+   "label": "Cargo Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tanesw_row",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "label": "TANeSW Row",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Transfer Declaration Change Detail",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}
