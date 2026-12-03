@@ -15,6 +15,7 @@ from icd_tz.icd_tz.api.icd_services import BOOKING, RECEPTION, get_scope_service
 from icd_tz.icd_tz.api.port_expenses import get_cargo_type
 from icd_tz.icd_tz.api.utils import validate_delivered_container, validate_delivered_containers
 from icd_tz.icd_tz.doctype.container_reception.container_reception import get_destination_details
+from icd_tz.tanesw.api.stripping_record import on_unpacking_submit
 
 # house bill number the ICD gives cargo the manifest lists under no house bill
 INTERNAL_HBL_PREFIX = "ICD-HBL-"
@@ -87,6 +88,7 @@ class ContainerUnpacking(Document):
 
 	def on_submit(self):
 		queue_delivery(self)
+		on_unpacking_submit(self)
 
 		if self.container_inspection:
 			self.split_inspected_container()
