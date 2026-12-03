@@ -234,6 +234,10 @@ scheduler_events = {
 		"50 */6 * * *": [
 			"icd_tz.tanesw.sync.enqueue_allocation_syncs",
 		],
+		# carry-ins held back by a TANeSW outage
+		"35 * * * *": [
+			"icd_tz.tanesw.api.carry_in.resend_waiting_carry_ins",
+		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
 		],

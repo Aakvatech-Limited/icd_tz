@@ -18,6 +18,7 @@ from icd_tz.icd_tz.api.utils import (
 )
 from icd_tz.icd_tz.doctype.container.container import daily_update_date_container_stay
 from icd_tz.icd_tz.doctype.icd_container.icd_container import PENDING_STATUS, RECEIVED_STATUS
+from icd_tz.tanesw.api.carry_in import on_reception_submit
 
 cr = DocType("Container Reception")
 
@@ -87,6 +88,7 @@ class ContainerReception(Document):
 		self.update_cmo_status("Received")
 		self.set_icd_container_status(RECEIVED_STATUS, self.posting_date, self.transporter)
 		queue_delivery(self)
+		on_reception_submit(self)
 
 	def set_icd_container_status(self, status, received_date=None, transporter=None):
 		"""Whether the port storage job still counts this container, and who is paid for bringing it

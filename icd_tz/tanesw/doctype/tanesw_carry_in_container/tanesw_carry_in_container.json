@@ -1,0 +1,215 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "container_reception",
+  "cri_base_no",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "crn",
+  "bl_no",
+  "warehouse_code",
+  "status_section",
+  "status",
+  "reported_on",
+  "is_registered",
+  "column_break_status",
+  "message",
+  "transport_section",
+  "truck",
+  "trailer",
+  "column_break_transport",
+  "driver_license",
+  "seal_no",
+  "response_section",
+  "submission_response"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "label": "Container No",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "container_reception",
+   "fieldtype": "Link",
+   "options": "Container Reception",
+   "label": "Container Reception",
+   "in_standard_filter": 1,
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cri_base_no",
+   "fieldtype": "Data",
+   "label": "Carry-In Base No",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "label": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bl_no",
+   "fieldtype": "Data",
+   "label": "B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "warehouse_code",
+   "fieldtype": "Data",
+   "label": "Warehouse Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Report to TANeSW"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "Queued\nWaiting for TANeSW\nReported\nFailed",
+   "default": "Queued",
+   "label": "Status",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "reported_on",
+   "fieldtype": "Datetime",
+   "label": "Reported On",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "TANeSW accepted the container row: a resend only submits",
+   "fieldname": "is_registered",
+   "fieldtype": "Check",
+   "label": "Registered",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transport_section",
+   "fieldtype": "Section Break",
+   "label": "Transport"
+  },
+  {
+   "fieldname": "truck",
+   "fieldtype": "Data",
+   "label": "Truck",
+   "read_only": 1
+  },
+  {
+   "fieldname": "trailer",
+   "fieldtype": "Data",
+   "label": "Trailer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_transport",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_license",
+   "fieldtype": "Data",
+   "label": "Driver License",
+   "read_only": 1
+  },
+  {
+   "fieldname": "seal_no",
+   "fieldtype": "Data",
+   "label": "Seal No",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "response_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW Response"
+  },
+  {
+   "fieldname": "submission_response",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "label": "Submission Response",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "TANeSW Carry In Container",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "container_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "container_reception,cri_base_no,mrn,crn"
+}
