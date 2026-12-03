@@ -28,6 +28,7 @@ from icd_tz.icd_tz.api.icd_services import (
 	get_scope_services,
 )
 from icd_tz.icd_tz.api.utils import get_icd_setting, validate_cf_agent, validate_no_draft_container_records
+from icd_tz.tanesw.api.carry_out import on_gate_out_confirmed
 
 
 class GatePass(Document):
@@ -54,6 +55,7 @@ class GatePass(Document):
 			self.set_gate_out_date()
 			self.update_container_status("Delivered")
 			queue_delivery(self)
+			on_gate_out_confirmed(self)
 
 	def on_cancel(self):
 		self.update_container_status("At Gatepass")
