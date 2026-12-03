@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "is_removed",
+  "driver_name",
+  "driver_license",
+  "driving_type",
+  "c45_no",
+  "vehicle_no",
+  "trailer_no",
+  "semi_trailer_no",
+  "tanesw_row"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "is_removed",
+   "fieldtype": "Check",
+   "label": "Remove",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Driver Name",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_license",
+   "fieldtype": "Data",
+   "label": "Driver License",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "driving_type",
+   "fieldtype": "Select",
+   "label": "Driving Type",
+   "in_list_view": 1,
+   "reqd": 1,
+   "options": "VEHC\nOWN",
+   "default": "VEHC"
+  },
+  {
+   "fieldname": "c45_no",
+   "fieldtype": "Data",
+   "label": "C45 No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vehicle_no",
+   "fieldtype": "Data",
+   "label": "Vehicle No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "trailer_no",
+   "fieldtype": "Data",
+   "label": "Trailer No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "semi_trailer_no",
+   "fieldtype": "Data",
+   "label": "Semi Trailer No"
+  },
+  {
+   "fieldname": "tanesw_row",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "label": "TANeSW Row",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Transfer Declaration Change Vehicle",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}
