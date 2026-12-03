@@ -268,6 +268,10 @@ scheduler_events = {
 		"40 1-23/2 * * *": [
 			"icd_tz.tanesw.inspection_booking.enqueue_inspection_booking_syncs",
 		],
+		# trucks on the road from the port: set their container on the Best Pick Movement Order
+		"*/20 * * * *": [
+			"icd_tz.tanesw.best_pick.enqueue_best_pick_matches",
+		],
 		# stripping reports held back by a TANeSW outage
 		"5 * * * *": [
 			"icd_tz.tanesw.api.stripping_record.resend_waiting_strippings",
