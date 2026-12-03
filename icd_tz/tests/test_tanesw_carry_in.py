@@ -5,7 +5,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from icd_tz.patches.create_tanesw_user_role import TANESW_USER_ROLE
 from icd_tz.tanesw.api import carry_in
-from icd_tz.tanesw.api.carry_in import DOCTYPE, CarryInReport, get_submit_payload
+from icd_tz.tanesw.api.carry_in import DOCTYPE, CarryinSender, get_submit_payload
 from icd_tz.tanesw.api.outage import Outage, TANeSWUnreachable
 from icd_tz.tests.utils import get_test_company, set_test_icd_setting
 
@@ -84,7 +84,7 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		self.queue()
 		record = self.get_record()
 		record.db_set("crn", CRN)
-		CarryInReport(record.name).run()
+		CarryinSender(record.name).run()
 		return self.get_record()
 
 	def test_nothing_is_queued_with_writes_off(self):
@@ -163,7 +163,7 @@ class TestTANeSWCarryIn(FrappeTestCase):
 			record = self.run_report()
 		self.assertEqual((record.status, record.is_registered), ("Failed", 1))
 
-		CarryInReport(record.name).run()
+		CarryinSender(record.name).run()
 
 		self.assertEqual(self.get_record().status, "Reported")
 		self.assertEqual([step for step, _ in self.tanesw.sent], ["register", "submit"])
