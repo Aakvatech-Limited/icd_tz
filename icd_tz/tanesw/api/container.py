@@ -1,0 +1,359 @@
+import frappe
+from frappe import _
+from frappe.utils import add_days, cint, date_diff, get_datetime, getdate, now_datetime, nowdate
+
+from icd_tz.icd_tz.api.port_expenses import get_cargo_type, get_charge_of_day, get_port_storage_bands
+from icd_tz.icd_tz.api.tanesw import get_rows
+from icd_tz.icd_tz.doctype.icd_container.icd_container import get_port_storage_setting
+from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_container_history, search_crn
+from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
+
+DOCTYPE = "TANeSW Container"
+DISCHARGED, DECLARED, GATE_OUT, CARRY_IN = "B21", "F03", "C61", "C03"
+EXIT_CODES = ("C53", "C60", "C61", "C62")
+SIMPLE_TRANSFER_EVENT = "Simple Transfer Declaration Approved"
+
+
+def get_event_name(event: dict) -> str:
+	return str(event.get("cagTrkngPrcssCdNm") or "")
+
+
+def get_event_time(event: dict | None):
+	return get_datetime(event["prcssDt"]) if event and event.get("prcssDt") else None
+
+
+def is_exit_event(event: dict) -> bool:
+	"""The box physically leaving a yard: a carry-out report being submitted or approved is only paperwork"""
+
+	name = get_event_name(event)
+	if str(event.get("cagTrkngPrcssCd") or "").strip() in EXIT_CODES or "Gate Out" in name:
+		return True
+
+	return "Carry Out" in name and "Approv" not in name and "Submit" not in name
+
+
+def get_milestones(history: list[dict], our_code: str) -> dict:
+	"""Milestone dates and status of a container from its TANeSW events
+
+	A carry-in at another ICD before ours means the container was diverted. After ours, a Simple Transfer
+	or an exit at our ICD means it left us.
+	"""
+
+	events = sorted(history, key=lambda event: event.get("prcssDt") or "")
+	first, elsewhere, left, transfer = {}, None, None, None
+	for event in events:
+		code = event.get("cagTrkngPrcssCd")
+		at_our_icd = str(event.get("wrhsCd") or "").strip().upper() == our_code
+		received = CARRY_IN in first
+		if received and SIMPLE_TRANSFER_EVENT in get_event_name(event):
+			transfer = transfer or event
+		elif at_our_icd and received and is_exit_event(event):
+			left = left or event
+		elif code == CARRY_IN and not at_our_icd:
+			elsewhere = elsewhere or event
+		elif not (at_our_icd and is_exit_event(event)):
+			first.setdefault(code, event)
+
+	received_on = get_event_time(first.get(CARRY_IN))
+	left = left or transfer
+	destination = get_transfer_destination(events, transfer, our_code)
+	latest = events[-1] if events else {}
+	return {
+		"status": get_status(first, elsewhere, left),
+		"discharged_on": get_event_time(first.get(DISCHARGED)),
+		"declared_on": get_event_time(first.get(DECLARED)),
+		"gate_out_on": get_event_time(first.get(GATE_OUT)),
+		"received_on": received_on,
+		"left_icd_on": get_event_time(left),
+		"left_icd_event": get_event_name(left)[:140] if left else None,
+		"diverted_to": None if received_on or not elsewhere else elsewhere.get("wrhsCd"),
+		"diverted_on": None if received_on else get_event_time(elsewhere),
+		"last_event": get_event_name(latest)[:140] or None,
+		"last_event_code": latest.get("cagTrkngPrcssCd"),
+		"last_event_on": get_event_time(latest),
+		"tracking_complete": 1
+		if is_tracking_complete(received_on, elsewhere, left, transfer, destination)
+		else 0,
+		"transfer": transfer,
+		"transfer_destination": destination,
+	}
+
+
+def is_tracking_complete(
+	received_on, elsewhere: dict | None, left: dict | None, transfer, destination
+) -> bool:
+	"""Done once the container left us or another ICD took it in
+
+	After a Simple Transfer it stays open until the destination ICD carries it in, so the Container
+	Transfer gets its destination.
+	"""
+
+	if transfer:
+		return bool(destination)
+
+	return bool(left or (elsewhere and not received_on))
+
+
+def get_status(first: dict, elsewhere: dict | None, left: dict | None) -> str:
+	if left:
+		return "Left ICD"
+
+	if CARRY_IN in first:
+		return "Received at ICD"
+
+	if elsewhere:
+		return "Diverted"
+
+	if GATE_OUT in first:
+		return "In Transit"
+
+	return "At Terminal" if DISCHARGED in first else "Not Discharged"
+
+
+def get_transfer_destination(events: list[dict], transfer: dict | None, our_code: str) -> dict | None:
+	"""The first carry-in at another ICD after the Simple Transfer"""
+
+	if not transfer:
+		return None
+
+	return next(
+		(
+			event
+			for event in events
+			if event.get("cagTrkngPrcssCd") == CARRY_IN
+			and str(event.get("wrhsCd") or "").strip().upper() not in ("", our_code)
+			and (event.get("prcssDt") or "") > (transfer.get("prcssDt") or "")
+		),
+		None,
+	)
+
+
+class ContainerTracker:
+	"""Follows the containers of one company on TANeSW, from discharge until they leave our ICD
+
+	Vessels come from the Vessel Allocations that arrived within the tracking days of the ICD Setting. A
+	container's history is read again only when its TANeSW event code changes.
+	"""
+
+	def __init__(self, company: str):
+		self.company = company
+		self.client = TANeSWClient(company)
+		self.settings = self.client.settings
+		self.delivery_place_code = (self.settings.tanesw_delivery_place_code or "").strip().upper()
+		self.now = now_datetime()
+
+	def run(self):
+		if not self.delivery_place_code:
+			frappe.throw(
+				_("Set the TANeSW Delivery Place Code on the ICD Setting of {0}").format(
+					frappe.bold(self.company)
+				),
+				title=_("Delivery Place Code Not Set"),
+			)
+
+		for allocation in self.get_vessel_allocations():
+			try:
+				self.track_vessel(allocation)
+			except (TANeSWPaused, TANeSWUnreachable):
+				raise
+			except frappe.ValidationError:
+				# one vessel TANeSW cannot answer for must not stop the others
+				log_error(
+					reference_doctype="Vessel Allocation",
+					reference_name=allocation.name,
+					title=f"TANeSW container tracking failed for MRN {allocation.mrn}",
+					message=frappe.get_traceback(),
+				)
+				frappe.clear_messages()
+
+		self.update_port_storage()
+
+	def get_vessel_allocations(self) -> list:
+		days = cint(self.settings.tanesw_container_tracking_days) or 45
+		return frappe.get_all(
+			"Vessel Allocation",
+			filters={"company": self.company, "arrival_date": (">=", add_days(nowdate(), -days))},
+			fields=["name", "mrn", "vessel_name", "voyage_number", "arrival_date"],
+		)
+
+	def track_vessel(self, allocation):
+		bills = get_bills_for_delivery_place(self.client, allocation.mrn, self.delivery_place_code)
+		for bill in bills:
+			if not bill.get("mblNo") or not cint(bill.get("cntrCnt")):
+				continue
+
+			for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl")):
+				if bill.get("crn") and row.get("crn") != bill["crn"]:
+					continue
+
+				for item in row.get("blCntrLst") or []:
+					self.track_container(allocation, bill, row["crn"], item)
+
+	def track_container(self, allocation, bill: dict, crn: str, item: dict):
+		container_no = str(item.get("cntrNo") or "").strip().upper()
+		if not container_no:
+			return
+
+		container = self.get_container(allocation.mrn, container_no)
+		event_code = item.get("cagTrkngPrcssCd")
+		if not container.is_new() and (
+			container.tracking_complete or (event_code and event_code == container.last_event_code)
+		):
+			return
+
+		milestones = get_milestones(self.get_history(crn, container_no), self.delivery_place_code)
+		transfer, destination = milestones.pop("transfer"), milestones.pop("transfer_destination")
+		container.update(
+			{
+				"crn": crn,
+				"bl_no": bill.get("mblNo"),
+				"hbl_no": bill.get("hblNo") if bill.get("hblNo") != "SIMPLE" else None,
+				"vessel_allocation": allocation.name,
+				"vessel_name": allocation.vessel_name,
+				"voyage_number": allocation.voyage_number,
+				"arrival_date": allocation.arrival_date,
+				"container_size": item.get("cntrSizeCd") or container.container_size,
+				"seal_no": item.get("sealNo1") or container.seal_no,
+				"last_synced": self.now,
+				**milestones,
+			}
+		)
+		self.save(container)
+		if transfer:
+			self.record_transfer(container, transfer, destination)
+
+	def get_container(self, mrn: str, container_no: str):
+		name = frappe.db.get_value(
+			DOCTYPE, {"company": self.company, "mrn": mrn, "container_no": container_no}
+		)
+		if name:
+			return frappe.get_doc(DOCTYPE, name)
+
+		return frappe.get_doc(
+			{"doctype": DOCTYPE, "company": self.company, "mrn": mrn, "container_no": container_no}
+		)
+
+	def get_history(self, crn: str, container_no: str) -> list[dict]:
+		response = get_container_history(self.client, crn, container_no)
+		for record in get_rows(response.get("trkngCntrDtl")):
+			if str(record.get("cntrNo") or "").strip().upper() == container_no:
+				return record.get("cntrPrcssLst") or []
+
+		return []
+
+	def record_transfer(self, container, transfer: dict, destination: dict | None):
+		"""A container sent from our ICD to another one by Simple Transfer"""
+
+		name = frappe.db.get_value(
+			"Container Transfer",
+			{"company": self.company, "mrn": container.mrn, "container_no": container.container_no},
+		)
+		doc = (
+			frappe.get_doc("Container Transfer", name)
+			if name
+			else frappe.get_doc(
+				{
+					"doctype": "Container Transfer",
+					"company": self.company,
+					"mrn": container.mrn,
+					"container_no": container.container_no,
+				}
+			)
+		)
+		doc.update(
+			{
+				"crn": container.crn,
+				"declaration_no": transfer.get("dclrNo"),
+				"status": "Received at Destination" if destination else "Approved",
+				"from_warehouse_code": self.delivery_place_code,
+				"to_warehouse_code": (destination or {}).get("wrhsCd"),
+				"transferred_on": get_event_time(transfer),
+				"last_synced": self.now,
+			}
+		)
+		self.save(doc)
+
+	def update_port_storage(self):
+		"""Port days of every discharged container still at the port, or received but not counted yet
+
+		A diverted container went to another ICD, so its port days are not ours to count.
+		"""
+
+		settings_doc = get_port_storage_setting(self.company)
+		if not settings_doc:
+			return
+
+		containers = frappe.get_all(
+			DOCTYPE,
+			filters={"company": self.company, "discharged_on": ("is", "set"), "status": ("!=", "Diverted")},
+			or_filters={"received_on": ("is", "not set"), "port_days": 0},
+			fields=["name", "bl_no", "discharged_on", "received_on"],
+		)
+		cargo_types = self.get_cargo_types({container.bl_no for container in containers})
+		for container in containers:
+			cargo_type = cargo_types.get(container.bl_no) or "Local"
+			values = get_port_storage(container, get_port_storage_bands(settings_doc, cargo_type))
+			frappe.db.set_value(DOCTYPE, container.name, {"cargo_type": cargo_type, **values})
+
+	def get_cargo_types(self, bill_numbers: set) -> dict:
+		rows = frappe.get_all(
+			"ICD Master BL",
+			filters={"company": self.company, "m_bl_no": ("in", list(bill_numbers))},
+			fields=["m_bl_no", "cargo_classification"],
+		)
+		return {row.m_bl_no: get_cargo_type(row.cargo_classification) for row in rows}
+
+	def save(self, doc):
+		# the mirror DocTypes are read-only for every role: only the tracker writes them
+		doc.flags.ignore_permissions = True
+		doc.save()
+
+
+def get_port_storage(container, bands: dict) -> dict:
+	"""Days at the port from the discharge day (day one) until received at our ICD, or until today"""
+
+	start = getdate(container.discharged_on)
+	end = getdate(container.received_on) if container.received_on else getdate(nowdate())
+	free_band = bands.get("Free") or {}
+	free_days = cint(free_band.get("to"))
+	port_days = date_diff(end, start) + 1
+	return {
+		"port_days": port_days,
+		"free_days": free_days,
+		"free_days_left": 0 if container.received_on else max(free_days - port_days, 0),
+		"port_storage_charge": get_charge_of_day(end, start, bands),
+	}
+
+
+def enqueue_container_tracking():
+	"""Scheduler entry: one long job per company with TANeSW read sync on"""
+
+	for company in frappe.get_all("ICD Setting", filters={"enable_tanesw_read_sync": 1}, pluck="company"):
+		if not Outage(company).is_paused:
+			enqueue_company_tracking(company)
+
+
+def enqueue_company_tracking(company: str):
+	frappe.enqueue(
+		run_container_tracking,
+		queue="long",
+		timeout=3000,
+		job_id=f"tanesw_container_tracking:{company}",
+		deduplicate=True,
+		company=company,
+	)
+
+
+def run_container_tracking(company: str):
+	ContainerTracker(company).run()
+
+
+@frappe.whitelist(methods=["POST"])
+def run_now(company: str):
+	"""Queue the container tracking of one company now, without waiting for the scheduler"""
+
+	client = TANeSWClient(company)
+	client.check_user_access()
+	client.check_read_allowed()
+	enqueue_company_tracking(company)
