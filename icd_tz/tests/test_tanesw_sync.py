@@ -52,31 +52,32 @@ class TestTANeSWSync(FrappeTestCase):
 		frappe.db.rollback()
 
 	def test_allocation_fills_allocation_and_containers(self):
-		names = self.sync.sync_allocations("2026-11-01", "2026-11-30")
+		names = self.sync.sync_transfer_declarations("2026-11-01", "2026-11-30")
 
-		allocation = frappe.get_doc("Container Allocation", names[0])
+		allocation = frappe.get_doc("Transfer Declaration", names[0])
 		self.assertEqual(allocation.company, self.company)
 		self.assertEqual(allocation.place_of_destination, "WTTZDL099")
 		self.assertEqual(str(allocation.transfer_start_date), "2026-11-30")
 		self.assertEqual(
 			[row.container_no for row in allocation.containers], ["_TBOX0000001", "_TBOX0000002"]
 		)
+		self.assertEqual(frappe.parse_json(allocation.containers[0].tanesw_row)["cntrNo"], "_TBOX0000001")
 
 		containers = frappe.get_all(
 			"TANeSW Container",
 			filters={"mrn": MRN, "company": self.company},
-			fields=["container_no", "container_allocation", "crn"],
+			fields=["container_no", "transfer_declaration", "crn"],
 			order_by="container_no",
 		)
 		self.assertEqual(len(containers), 2)
-		self.assertEqual(containers[0].container_allocation, allocation.name)
+		self.assertEqual(containers[0].transfer_declaration, allocation.name)
 		self.assertEqual(containers[0].crn, "_TCRN0001")
 
 	def test_sync_again_updates_instead_of_duplicating(self):
-		self.sync.sync_allocations("2026-11-01", "2026-11-30")
-		self.sync.sync_allocations("2026-11-01", "2026-11-30")
+		self.sync.sync_transfer_declarations("2026-11-01", "2026-11-30")
+		self.sync.sync_transfer_declarations("2026-11-01", "2026-11-30")
 
-		self.assertEqual(frappe.db.count("Container Allocation", {"declaration_no": TRANSFER["dclrNo"]}), 1)
+		self.assertEqual(frappe.db.count("Transfer Declaration", {"declaration_no": TRANSFER["dclrNo"]}), 1)
 		self.assertEqual(frappe.db.count("TANeSW Container", {"mrn": MRN}), 2)
 
 	def test_declaration_is_read_by_tansad(self):
@@ -109,16 +110,16 @@ class TestTANeSWSync(FrappeTestCase):
 		with patch.object(
 			sync, "get_transfer_detail", lambda client, number: {"trsfIcdDcla": {"content": detail}}
 		):
-			self.assertRaises(frappe.ValidationError, self.sync.sync_allocation, TRANSFER["dclrNo"])
+			self.assertRaises(frappe.ValidationError, self.sync.sync_transfer_declaration, TRANSFER["dclrNo"])
 
-		self.assertFalse(frappe.db.exists("Container Allocation", {"declaration_no": TRANSFER["dclrNo"]}))
+		self.assertFalse(frappe.db.exists("Transfer Declaration", {"declaration_no": TRANSFER["dclrNo"]}))
 
 	def test_endpoints_refuse_user_without_the_role(self):
 		self.as_test_user()
 
 		self.assertRaises(frappe.PermissionError, sync.sync_declaration, self.company, "_TTANSAD01")
 		self.assertRaises(
-			frappe.PermissionError, sync.sync_allocations, self.company, "2026-11-01", "2026-11-30"
+			frappe.PermissionError, sync.sync_transfer_declarations, self.company, "2026-11-01", "2026-11-30"
 		)
 
 	def test_endpoints_refuse_when_read_sync_is_off(self):
@@ -126,7 +127,11 @@ class TestTANeSWSync(FrappeTestCase):
 
 		self.assertRaises(frappe.ValidationError, sync.sync_declaration, self.company, "_TTANSAD01")
 		self.assertRaises(
-			frappe.ValidationError, sync.run_allocation_sync, self.company, "2026-11-01", "2026-11-30"
+			frappe.ValidationError,
+			sync.run_transfer_declaration_sync,
+			self.company,
+			"2026-11-01",
+			"2026-11-30",
 		)
 
 	def test_endpoints_sync_for_a_tanesw_user(self):
@@ -136,13 +141,13 @@ class TestTANeSWSync(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Customs Declaration", name, "tansad_no"), "_TTANSAD01")
 
 		with patch.object(frappe, "enqueue") as enqueue:
-			sync.sync_allocations(self.company, "2026-11-01", "2026-11-30")
-		self.assertIs(enqueue.call_args.args[0], sync.run_allocation_sync)
+			sync.sync_transfer_declarations(self.company, "2026-11-01", "2026-11-30")
+		self.assertIs(enqueue.call_args.args[0], sync.run_transfer_declaration_sync)
 
-		sync.run_allocation_sync(
+		sync.run_transfer_declaration_sync(
 			**{key: enqueue.call_args.kwargs[key] for key in ("company", "date_from", "date_to")}
 		)
-		self.assertTrue(frappe.db.exists("Container Allocation", {"declaration_no": TRANSFER["dclrNo"]}))
+		self.assertTrue(frappe.db.exists("Transfer Declaration", {"declaration_no": TRANSFER["dclrNo"]}))
 
 	def test_tanesw_user_reads_but_cannot_create(self):
 		self.sync.sync_declaration("_TTANSAD01")
@@ -155,7 +160,7 @@ class TestTANeSWSync(FrappeTestCase):
 	def test_scheduled_sync_runs_for_companies_with_a_login(self):
 		set_test_icd_setting({"tanesw_id": "_TID", "tanesw_password": "_TPWD"}, self.company)
 		with patch.object(frappe, "enqueue") as enqueue:
-			sync.enqueue_allocation_syncs()
+			sync.enqueue_transfer_declaration_syncs()
 
 		companies = [call.kwargs["company"] for call in enqueue.call_args_list]
 		self.assertIn(self.company, companies)
@@ -183,7 +188,7 @@ class TestTANeSWSync(FrappeTestCase):
 			patch.object(sync, "get_transfer_detail", get_detail),
 			patch.object(sync, "search_transfers", search),
 		):
-			names = self.sync.sync_allocations("2026-11-01", "2026-11-30")
+			names = self.sync.sync_transfer_declarations("2026-11-01", "2026-11-30")
 
 		self.assertEqual(len(names), 1)
 		self.assertTrue(
