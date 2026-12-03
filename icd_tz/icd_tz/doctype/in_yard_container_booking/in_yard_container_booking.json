@@ -25,6 +25,8 @@
   "inspection_date",
   "column_break_qyov",
   "inspection_location",
+  "inspection_booking",
+  "is_tanesw_date_different",
   "handling_and_charges_section",
   "has_stripping_charges",
   "s_sales_invoice",
@@ -74,6 +76,24 @@
    "label": "Inspection Location",
    "options": "Container Location",
    "search_index": 1
+  },
+  {
+   "fieldname": "inspection_booking",
+   "fieldtype": "Link",
+   "label": "Inspection Booking",
+   "options": "Inspection Booking",
+   "read_only": 1,
+   "description": "The joint inspection the agent booked on TANeSW"
+  },
+  {
+   "default": "0",
+   "depends_on": "inspection_booking",
+   "fieldname": "is_tanesw_date_different",
+   "fieldtype": "Check",
+   "label": "TANeSW Date Differs",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "description": "The inspection date here is not the date booked on TANeSW"
   },
   {
    "fieldname": "inspection_scheduling_section",
@@ -344,7 +364,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-09-30 19:51:56.061498",
+ "modified": "2026-12-03 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "In Yard Container Booking",
