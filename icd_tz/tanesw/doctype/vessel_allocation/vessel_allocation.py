@@ -6,10 +6,13 @@ from frappe.utils import cint
 class VesselAllocation(Document):
 	def validate(self):
 		self.available_count = max(cint(self.landed_count) - cint(self.declared_count), 0)
-		# Notification conditions cannot read the ICD Setting, so the switch of the company is kept here
-		self.send_alerts = cint(
-			frappe.db.get_value("ICD Setting", {"company": self.company}, "enable_tanesw_allocation_alerts")
-		)
+		self.send_alerts = is_allocation_alerts_on(self.company)
+
+
+def is_allocation_alerts_on(company: str) -> int:
+	"""Notification conditions cannot read the ICD Setting, so each alerting record copies this switch"""
+
+	return cint(frappe.db.get_value("ICD Setting", {"company": company}, "enable_tanesw_allocation_alerts"))
 
 
 def on_doctype_update():
