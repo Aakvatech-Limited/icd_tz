@@ -1,0 +1,165 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "change_type",
+  "detected_on",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "crn",
+  "bl_no",
+  "vessel_name",
+  "new_place_section",
+  "new_place_code",
+  "new_place",
+  "column_break_new_place",
+  "moved_on",
+  "sync_section",
+  "last_synced"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Container No",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "change_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Change",
+   "options": "Removed\nAdded",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "detected_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Detected On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bl_no",
+   "fieldtype": "Data",
+   "label": "B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vessel_name",
+   "fieldtype": "Data",
+   "label": "Vessel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_place_section",
+   "fieldtype": "Section Break",
+   "label": "New Place of Delivery"
+  },
+  {
+   "fieldname": "new_place_code",
+   "fieldtype": "Data",
+   "label": "Place Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_place",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Place",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_new_place",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "moved_on",
+   "fieldtype": "Datetime",
+   "label": "Move Approved On",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "Sync"
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Container Reallocation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "search_fields": "mrn,crn,bl_no,new_place",
+ "show_title_field_in_link": 1,
+ "sort_field": "detected_on",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "container_no",
+ "track_changes": 1
+}
