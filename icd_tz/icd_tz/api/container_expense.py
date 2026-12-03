@@ -6,6 +6,7 @@ from icd_tz.icd_tz.api.expense_release import DIMENSIONS
 from icd_tz.icd_tz.api.item_accounts import get_required_wip_accounts, get_wip_cogs_map
 from icd_tz.icd_tz.api.purchase_order import get_expense_items_by_type
 from icd_tz.icd_tz.api.transport_charges import get_transport_items
+from icd_tz.icd_tz.api.utils import MOVED_STATUSES, get_container_items
 
 
 def before_validate(doc, method=None):
@@ -31,6 +32,29 @@ def before_validate(doc, method=None):
 		set_item_wip_accounts(doc)
 	else:
 		validate_office_wip_lines(doc)
+
+
+def validate_no_moved_containers(doc, method=None):
+	"""A draft order or invoice cannot charge a box TANeSW took off our allocation or diverted"""
+
+	containers = {item.icd_container for item in get_container_items(doc)}
+	moved = frappe.get_all(
+		"ICD Container",
+		filters={"name": ("in", list(containers) or [""]), "status": ("in", MOVED_STATUSES)},
+		fields=["name", "container_no", "status"],
+	)
+	if not moved:
+		return
+
+	moved_names = {row.name for row in moved}
+	rows = [str(item.idx) for item in doc.items if item.get("icd_container") in moved_names]
+	frappe.throw(
+		_("Remove rows {0}: TANeSW took these containers off our allocation or diverted them: {1}").format(
+			", ".join(rows),
+			", ".join(f"{row.container_no} ({_(row.status)})" for row in moved),
+		),
+		title=_("Container Not Coming"),
+	)
 
 
 def get_container_expense_items(company: str) -> set:
