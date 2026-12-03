@@ -1,5 +1,6 @@
 import hashlib
 import re
+from collections.abc import Callable
 from functools import cached_property
 
 import frappe
@@ -7,12 +8,14 @@ import requests
 from frappe import _
 from frappe.utils import cint
 
+from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.icd_tz.api.utils import get_icd_setting
 from icd_tz.tanesw.api.outage import Outage, TANeSWUnreachable
 
 LOGIN_VALIDATION_PATH = "/ptl/api/v1/ptl/comn/comn/login/valdn"
 LOGIN_PATH = "/ptl/api/v1/ptl/comn/comn/login"
 LOGIN_LOCKOUT_SECONDS = 300
+MAX_PAGES = 50
 
 
 class TANeSWClient:
@@ -254,6 +257,24 @@ class TANeSWClient:
 
 		self.session.headers["Authorization"] = f"Bearer {self.authenticate()}"
 		return self.base_url, dict(self.session.headers), self.timeout, self.session.verify
+
+
+def get_all_rows(get_page: Callable[[int], dict], key: str, size: int) -> list[dict]:
+	"""Every row of a paged TANeSW list, up to MAX_PAGES pages
+
+	Stops on a short page, or on the last page when TANeSW names the page count.
+	"""
+
+	rows = []
+	for page in range(MAX_PAGES):
+		block = (get_page(page) or {}).get(key) or {}
+		content = get_rows(block)
+		rows.extend(content)
+		total_pages = cint(block.get("totalPages") or (block.get("page") or {}).get("totalPages"))
+		if len(content) < size or (total_pages and page + 1 >= total_pages):
+			break
+
+	return rows
 
 
 def get_json(response: requests.Response) -> dict:
