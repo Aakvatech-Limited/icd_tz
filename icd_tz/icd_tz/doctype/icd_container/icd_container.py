@@ -275,12 +275,12 @@ def get_containers_for_storage_days(manifest=None) -> list:
 	"""Containers whose stay can still grow a day row
 
 	The stay is counted from Ship D/C Date, so a container without one has no
-	day to count, and a container received at the ICD is no longer at the port.
+	day to count. Only a pending one is at the port: received, moved and transferred ones are not.
 	An unscoped run is held to the recent ones as well, so a year of settled
 	containers is not walked on every run to append nothing.
 	"""
 
-	filters = [["ship_dc_date", "is", "set"], ["status", "!=", RECEIVED_STATUS]]
+	filters = [["ship_dc_date", "is", "set"], ["status", "=", PENDING_STATUS]]
 
 	# and then either the manifest asked for, or a window for the scheduled run
 	if manifest:

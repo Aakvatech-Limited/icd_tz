@@ -19,6 +19,12 @@
   "new_place",
   "column_break_new_place",
   "moved_on",
+  "manifest_section",
+  "manifest",
+  "manifest_update",
+  "column_break_manifest",
+  "manifest_message",
+  "charged_documents",
   "sync_section",
   "last_synced",
   "send_alerts"
@@ -115,6 +121,44 @@
    "fieldname": "moved_on",
    "fieldtype": "Datetime",
    "label": "Moved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manifest_section",
+   "fieldtype": "Section Break",
+   "label": "Manifest"
+  },
+  {
+   "fieldname": "manifest",
+   "fieldtype": "Link",
+   "label": "Manifest",
+   "options": "Manifest",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manifest_update",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Manifest Update",
+   "options": "\nPending\nUpdated\nNo Manifest\nNot On Manifest\nAlready Received\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_manifest",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "manifest_message",
+   "fieldtype": "Small Text",
+   "label": "Manifest Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "charged_documents",
+   "fieldtype": "Small Text",
+   "label": "Submitted Port Charges",
+   "description": "Submitted Purchase Orders and Invoices that charge this container",
    "read_only": 1
   },
   {

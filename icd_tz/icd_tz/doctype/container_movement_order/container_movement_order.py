@@ -5,11 +5,13 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType
+from frappe.query_builder.functions import IfNull
 from frappe.utils import cint, escape_html, get_url_to_form
 
 from icd_tz.icd_tz.api.port_expenses import get_unpaid_port_charges
 from icd_tz.icd_tz.api.tanesw import get_discharge_date
 from icd_tz.icd_tz.api.utils import validate_delivered_containers
+from icd_tz.tanesw.manifest_sync import GONE_STATUSES
 
 mf = DocType("Manifest")
 mb = DocType("Master BL")
@@ -250,7 +252,7 @@ def get_unpaid_charges_message(container_no: str, unpaid: list) -> str:
 
 @frappe.whitelist()
 def get_manifest_details(manifest, m_bl_no=None):
-	"""Get details of a manifest and container information"""
+	"""Containers of a manifest still to order: one TANeSW took off, diverted or sent away is left out"""
 
 	query = (
 		frappe.qb.from_(mf)
@@ -273,7 +275,11 @@ def get_manifest_details(manifest, m_bl_no=None):
 			mb.cargo_classification.as_("cargo_type"),
 		)
 		.where(
-			(mf.name == manifest) & (cd.has_order == 0) & (cd.parent == manifest) & (mb.parent == manifest)
+			(mf.name == manifest)
+			& (cd.has_order == 0)
+			& (cd.parent == manifest)
+			& (mb.parent == manifest)
+			& IfNull(cd.tanesw_status, "").notin(GONE_STATUSES)
 		)
 	)
 
