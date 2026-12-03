@@ -5,44 +5,51 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "container_no",
   "declaration_no",
+  "direction",
   "status",
   "column_break_identity",
   "company",
   "mrn",
   "crn",
+  "bl_no",
   "route_section",
   "from_warehouse_code",
   "to_warehouse_code",
   "column_break_route",
-  "transferred_on",
+  "transfer_start_date",
+  "transfer_end_date",
+  "containers_section",
+  "containers",
   "sync_section",
   "last_synced"
  ],
  "fields": [
   {
-   "fieldname": "container_no",
+   "fieldname": "declaration_no",
    "fieldtype": "Data",
+   "label": "Declaration No",
+   "read_only": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Container No",
-   "read_only": 1,
    "reqd": 1
   },
   {
-   "fieldname": "declaration_no",
-   "fieldtype": "Data",
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "read_only": 1,
+   "options": "Outbound\nInbound",
    "in_list_view": 1,
-   "label": "Declaration No",
-   "read_only": 1
+   "in_standard_filter": 1,
+   "reqd": 1
   },
   {
    "fieldname": "status",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "Status",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_identity",
@@ -52,23 +59,30 @@
   {
    "fieldname": "company",
    "fieldtype": "Link",
-   "in_standard_filter": 1,
    "label": "Company",
-   "options": "Company",
    "read_only": 1,
+   "options": "Company",
+   "in_standard_filter": 1,
    "reqd": 1
   },
   {
    "fieldname": "mrn",
    "fieldtype": "Data",
-   "in_standard_filter": 1,
    "label": "MRN",
-   "read_only": 1
+   "read_only": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "crn",
    "fieldtype": "Data",
    "label": "CRN",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bl_no",
+   "fieldtype": "Data",
+   "label": "B/L No",
    "read_only": 1
   },
   {
@@ -80,14 +94,15 @@
    "fieldname": "from_warehouse_code",
    "fieldtype": "Data",
    "label": "From ICD",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "to_warehouse_code",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "To ICD",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_route",
@@ -95,16 +110,34 @@
    "label": ""
   },
   {
-   "fieldname": "transferred_on",
-   "fieldtype": "Datetime",
-   "label": "Transferred On",
+   "fieldname": "transfer_start_date",
+   "fieldtype": "Date",
+   "label": "Transfer Start Date",
    "read_only": 1
   },
   {
-   "collapsible": 1,
+   "fieldname": "transfer_end_date",
+   "fieldtype": "Date",
+   "label": "Transfer End Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "containers_section",
+   "fieldtype": "Section Break",
+   "label": "Containers"
+  },
+  {
+   "fieldname": "containers",
+   "fieldtype": "Table",
+   "label": "Containers",
+   "read_only": 1,
+   "options": "Container Transfer Detail"
+  },
+  {
    "fieldname": "sync_section",
    "fieldtype": "Section Break",
-   "label": "Sync"
+   "label": "Sync",
+   "collapsible": 1
   },
   {
    "fieldname": "last_synced",
@@ -115,7 +148,7 @@
  ],
  "in_create": 1,
  "links": [],
- "modified": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
  "name": "Container Transfer",
@@ -139,11 +172,11 @@
    "role": "TANeSW User"
   }
  ],
- "search_fields": "declaration_no,mrn,crn,to_warehouse_code",
+ "search_fields": "mrn,crn,from_warehouse_code,to_warehouse_code",
  "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "title_field": "container_no",
+ "title_field": "declaration_no",
  "track_changes": 1
 }
