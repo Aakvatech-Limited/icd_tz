@@ -136,6 +136,19 @@ frappe.ui.form.on("Manifest", {
 					</div>
 				`;
 
+          const tanesw_cards = Object.entries(data.tanesw_statuses || {})
+            .filter(([, count]) => count > 0)
+            .map(
+              ([status, count]) => `
+					<div style="flex: 1; min-width: 90px; padding: 10px 14px; border-radius: 8px; background: var(--card-bg); border-left: 3px solid #7f8c8d; text-align: center;">
+						<div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #7f8c8d; margin-bottom: 4px;">${__(
+              status
+            )}</div>
+						<div style="font-size: 20px; font-weight: 700; color: var(--text-color);">${count}</div>
+					</div>`
+            )
+            .join("");
+
           const html = `
 					<div class="icd-manifest-dashboard" style="margin-bottom: 16px;">
 						<div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 10px;">
@@ -151,6 +164,11 @@ frappe.ui.form.on("Manifest", {
 						<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
 							${kpi_cards}
 						</div>
+						${
+              tanesw_cards
+                ? `<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">${tanesw_cards}</div>`
+                : ""
+            }
 					</div>
 				`;
 
