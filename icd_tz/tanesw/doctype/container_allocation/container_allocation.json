@@ -1,0 +1,149 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "declaration_no",
+  "mrn",
+  "crn",
+  "status",
+  "column_break_identity",
+  "company",
+  "place_of_departure",
+  "place_of_destination",
+  "transfer_start_date",
+  "transfer_end_date",
+  "containers_section",
+  "containers",
+  "sync_section",
+  "last_synced"
+ ],
+ "fields": [
+  {
+   "fieldname": "declaration_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Declaration No",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "place_of_departure",
+   "fieldtype": "Data",
+   "label": "Place of Departure",
+   "read_only": 1
+  },
+  {
+   "fieldname": "place_of_destination",
+   "fieldtype": "Data",
+   "label": "Place of Destination",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transfer_start_date",
+   "fieldtype": "Date",
+   "label": "Transfer Start Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transfer_end_date",
+   "fieldtype": "Date",
+   "label": "Transfer End Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "containers_section",
+   "fieldtype": "Section Break",
+   "label": "Containers"
+  },
+  {
+   "fieldname": "containers",
+   "fieldtype": "Table",
+   "label": "Containers",
+   "options": "Container Allocation Detail"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "Sync"
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Container Allocation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "search_fields": "mrn,crn,place_of_destination",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "declaration_no",
+ "track_changes": 1
+}
