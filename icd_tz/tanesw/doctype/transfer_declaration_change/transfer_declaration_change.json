@@ -1,0 +1,184 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "transfer_declaration",
+  "change_type",
+  "change_no",
+  "status",
+  "column_break_identity",
+  "company",
+  "declaration_no",
+  "mrn",
+  "last_synced",
+  "reason_section",
+  "reason",
+  "containers_section",
+  "containers",
+  "vehicles_section",
+  "vehicles",
+  "response_section",
+  "tanesw_declaration"
+ ],
+ "fields": [
+  {
+   "fieldname": "transfer_declaration",
+   "fieldtype": "Link",
+   "label": "Transfer Declaration",
+   "read_only": 1,
+   "options": "Transfer Declaration",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "change_type",
+   "fieldtype": "Select",
+   "label": "Change Type",
+   "read_only": 1,
+   "options": "Amendment\nCancellation",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "change_no",
+   "fieldtype": "Data",
+   "label": "TANeSW Change No",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "label": "Status",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "read_only": 1,
+   "options": "Company",
+   "reqd": 1,
+   "fetch_from": "transfer_declaration.company"
+  },
+  {
+   "fieldname": "declaration_no",
+   "fieldtype": "Data",
+   "label": "Declaration No",
+   "read_only": 1,
+   "fetch_from": "transfer_declaration.declaration_no"
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "label": "MRN",
+   "read_only": 1,
+   "fetch_from": "transfer_declaration.mrn"
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1,
+   "description": "The amendment reason or cancellation comment TANeSW asks for"
+  },
+  {
+   "fieldname": "containers_section",
+   "fieldtype": "Section Break",
+   "label": "Containers",
+   "description": "Tick Remove on a container to take it off the declaration. To add containers, file a new Transfer Declaration."
+  },
+  {
+   "fieldname": "containers",
+   "fieldtype": "Table",
+   "label": "Containers",
+   "options": "Transfer Declaration Change Detail",
+   "read_only_depends_on": "eval:doc.change_type=='Cancellation'",
+   "cannot_add_rows": 1
+  },
+  {
+   "fieldname": "vehicles_section",
+   "fieldtype": "Section Break",
+   "label": "Vehicles"
+  },
+  {
+   "fieldname": "vehicles",
+   "fieldtype": "Table",
+   "label": "Vehicles",
+   "options": "Transfer Declaration Change Vehicle",
+   "read_only_depends_on": "eval:doc.change_type=='Cancellation'"
+  },
+  {
+   "fieldname": "response_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW Declaration",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "tanesw_declaration",
+   "fieldtype": "Code",
+   "label": "TANeSW Declaration",
+   "read_only": 1,
+   "options": "JSON"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Transfer Declaration Change",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User",
+   "create": 1
+  }
+ ],
+ "autoname": "hash",
+ "in_create": 1,
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "declaration_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "change_no,declaration_no,mrn",
+ "description": "An amendment or cancellation of an approved Transfer Declaration, filed by our ICD on TANeSW"
+}
