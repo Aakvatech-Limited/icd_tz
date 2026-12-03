@@ -6,6 +6,7 @@ from icd_tz.icd_tz.api.port_expenses import get_cargo_type, get_charge_of_day, g
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.icd_tz.doctype.icd_container.icd_container import get_port_storage_setting
 from icd_tz.tanesw.api.client import TANeSWClient, get_read_sync_companies
+from icd_tz.tanesw.api.declaration_change import is_removed_by_our_change
 from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_container_history, search_crn
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 
@@ -245,7 +246,9 @@ class ContainerTracker:
 			container = frappe.get_doc(DOCTYPE, name)
 			if not container.is_reallocated:
 				container.is_reallocated = 1
-				self.record_change(container, "Removed")
+				# our own approved amendment or cancellation took it off: no reallocation, no alert
+				if not is_removed_by_our_change(self.company, container.mrn, container.container_no):
+					self.record_change(container, "Removed")
 
 			self.update_history(container)
 
