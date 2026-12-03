@@ -16,6 +16,34 @@
   "container_size",
   "container_type",
   "seal_no",
+  "vessel_section",
+  "vessel_allocation",
+  "vessel_name",
+  "column_break_vessel",
+  "voyage_number",
+  "arrival_date",
+  "tracking_section",
+  "status",
+  "last_event",
+  "last_event_code",
+  "last_event_on",
+  "column_break_tracking",
+  "discharged_on",
+  "declared_on",
+  "gate_out_on",
+  "received_on",
+  "left_icd_on",
+  "left_icd_event",
+  "diverted_to",
+  "diverted_on",
+  "tracking_complete",
+  "port_storage_section",
+  "cargo_type",
+  "port_days",
+  "column_break_port_storage",
+  "free_days",
+  "free_days_left",
+  "port_storage_charge",
   "sync_section",
   "last_synced"
  ],
@@ -96,6 +124,179 @@
    "read_only": 1
   },
   {
+   "fieldname": "vessel_section",
+   "fieldtype": "Section Break",
+   "label": "Vessel"
+  },
+  {
+   "fieldname": "vessel_allocation",
+   "fieldtype": "Link",
+   "label": "Vessel Allocation",
+   "options": "Vessel Allocation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vessel_name",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Vessel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_vessel",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "voyage_number",
+   "fieldtype": "Data",
+   "label": "Voyage",
+   "read_only": 1
+  },
+  {
+   "fieldname": "arrival_date",
+   "fieldtype": "Date",
+   "label": "Arrival",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW Tracking"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Not Discharged\nAt Terminal\nIn Transit\nReceived at ICD\nLeft ICD\nDiverted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event",
+   "fieldtype": "Data",
+   "label": "Last Event",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event_code",
+   "fieldtype": "Data",
+   "label": "Last Event Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event_on",
+   "fieldtype": "Datetime",
+   "label": "Last Event On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_tracking",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "discharged_on",
+   "fieldtype": "Datetime",
+   "label": "Discharged On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "declared_on",
+   "fieldtype": "Datetime",
+   "label": "Declared to Us On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_out_on",
+   "fieldtype": "Datetime",
+   "label": "Port Gate Out On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received at ICD On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "left_icd_on",
+   "fieldtype": "Datetime",
+   "label": "Left ICD On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "left_icd_event",
+   "fieldtype": "Data",
+   "label": "Left ICD By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "diverted_to",
+   "fieldtype": "Data",
+   "label": "Diverted To",
+   "read_only": 1
+  },
+  {
+   "fieldname": "diverted_on",
+   "fieldtype": "Datetime",
+   "label": "Diverted On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_complete",
+   "fieldtype": "Check",
+   "label": "Tracking Complete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "port_storage_section",
+   "fieldtype": "Section Break",
+   "label": "Port Storage"
+  },
+  {
+   "description": "From the cargo classification of the ICD Master BL; Local when the bill is not in the ERP yet",
+   "fieldname": "cargo_type",
+   "fieldtype": "Select",
+   "label": "Cargo Type",
+   "options": "\nLocal\nTransit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "port_days",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Port Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_port_storage",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "free_days",
+   "fieldtype": "Int",
+   "label": "Free Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "free_days_left",
+   "fieldtype": "Int",
+   "label": "Free Days Left",
+   "read_only": 1
+  },
+  {
+   "fieldname": "port_storage_charge",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Port Storage Charge",
+   "options": "\nFree\nSingle\nDouble",
+   "read_only": 1
+  },
+  {
    "collapsible": 1,
    "fieldname": "sync_section",
    "fieldtype": "Section Break",
@@ -110,7 +311,7 @@
  ],
  "in_create": 1,
  "links": [],
- "modified": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
  "name": "TANeSW Container",
