@@ -315,3 +315,21 @@ def get_error_message(response: requests.Response) -> str:
 			return str(body[key])
 
 	return str(body)
+
+
+def get_read_sync_companies() -> list[str]:
+	"""Companies whose background TANeSW jobs may run: read sync on, TANeSW login set, not paused"""
+
+	companies = []
+	for setting in frappe.get_all(
+		"ICD Setting",
+		filters={"enable_tanesw_read_sync": 1, "tanesw_id": ("is", "set")},
+		fields=["name", "company"],
+	):
+		has_password = frappe.get_doc("ICD Setting", setting.name).get_password(
+			"tanesw_password", raise_exception=False
+		)
+		if has_password and not Outage(setting.company).is_paused:
+			companies.append(setting.company)
+
+	return companies
