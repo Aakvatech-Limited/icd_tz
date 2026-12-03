@@ -2,13 +2,11 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, now_datetime
 
-from icd_tz.icd_tz.api.tanesw import get_rows
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows
 from icd_tz.tanesw.api.inspection import get_booking_detail
 from icd_tz.tanesw.api.manifest import get_transfer_detail, search_transfers
 
 PAGE_SIZE = 100
-MAX_PAGES = 50
 
 
 def get_content(response: dict, key: str):
@@ -45,19 +43,14 @@ class MirrorSync:
 	def sync_allocations(self, date_from: str, date_to: str) -> list[str]:
 		"""Container Allocations approved in the date range, with their TANeSW Containers"""
 
-		names = []
-		for page in range(MAX_PAGES):
-			response = search_transfers(
+		rows = get_all_rows(
+			lambda page: search_transfers(
 				self.client, date_from=date_from, date_to=date_to, page=page, size=PAGE_SIZE
-			)
-			rows = get_rows(response.get("trsfIcdDclaTrgtList"))
-			for row in rows:
-				names.append(self.sync_allocation(row["dclrNo"]).name)
-
-			if len(rows) < PAGE_SIZE:
-				break
-
-		return names
+			),
+			"trsfIcdDclaTrgtList",
+			PAGE_SIZE,
+		)
+		return [self.sync_allocation(row["dclrNo"]).name for row in rows]
 
 	def sync_allocation(self, declaration_no: str):
 		detail = get_content(get_transfer_detail(self.client, declaration_no), "trsfIcdDcla") or {}
