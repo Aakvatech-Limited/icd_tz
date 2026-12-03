@@ -1,0 +1,156 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "crn",
+  "mrn",
+  "container_no",
+  "bl_no",
+  "hbl_no",
+  "column_break_identity",
+  "company",
+  "status",
+  "cargo_type",
+  "destination_code",
+  "is_in_stock",
+  "registered_on",
+  "last_synced",
+  "send_alerts"
+ ],
+ "fields": [
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "label": "MRN",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "label": "Container No",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bl_no",
+   "fieldtype": "Data",
+   "label": "B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hbl_no",
+   "fieldtype": "Data",
+   "label": "House B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "read_only": 1,
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "label": "Status",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cargo_type",
+   "fieldtype": "Data",
+   "label": "Cargo Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "destination_code",
+   "fieldtype": "Data",
+   "label": "Place of Destination",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_in_stock",
+   "fieldtype": "Check",
+   "label": "In Stock",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "registered_on",
+   "fieldtype": "Date",
+   "label": "Registered On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  },
+  {
+   "fieldname": "send_alerts",
+   "fieldtype": "Check",
+   "label": "Send Alerts",
+   "read_only": 1,
+   "default": "0",
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Stripping Schedule",
+ "owner": "Administrator",
+ "states": [],
+ "in_create": 1,
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "title_field": "crn",
+ "show_title_field_in_link": 1,
+ "search_fields": "mrn,container_no,bl_no",
+ "description": "Cargo TANeSW lists for stripping at our ICD, read from TANeSW"
+}
