@@ -232,10 +232,9 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.run_tracker()
 
 		self.assertEqual(self.get_container().status, "Left ICD")
-		record = frappe.get_doc("Container Transfer", {"company": self.company, "container_no": BOX})
-		self.assertEqual(record.declaration_no, "_TSTD01")
-		self.assertEqual(record.from_warehouse_code, OUR_PLACE)
-		self.assertEqual(record.status, "Approved")
+		record = frappe.get_doc("Container Transfer", {"company": self.company, "declaration_no": "_TSTD01"})
+		self.assertEqual((record.status, record.from_warehouse_code), ("D06", OUR_PLACE))
+		self.assertEqual([(row.container_no, row.status) for row in record.containers], [(BOX, "Approved")])
 
 	def test_transfer_gets_its_destination_on_a_later_run(self):
 		transfer = event("F21", -4, OUR_PLACE, "Simple Transfer Declaration Approved", "_TSTD01")
@@ -244,8 +243,9 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.tanesw.move(event("C03", -2, "_TOTHERICD", "Carry In Report Approved"))
 		self.run_tracker()
 
-		record = frappe.get_doc("Container Transfer", {"company": self.company, "container_no": BOX})
-		self.assertEqual(record.status, "Received at Destination")
+		record = frappe.get_doc("Container Transfer", {"company": self.company, "declaration_no": "_TSTD01"})
+		self.assertEqual(len(record.containers), 1)
+		self.assertEqual(record.containers[0].status, "Received at Destination")
 		self.assertEqual(record.to_warehouse_code, "_TOTHERICD")
 		self.assertEqual(self.get_container().tracking_complete, 1)
 
