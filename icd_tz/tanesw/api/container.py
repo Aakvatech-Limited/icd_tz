@@ -170,12 +170,7 @@ class ContainerTracker:
 		self.update_port_storage()
 
 	def get_vessel_allocations(self) -> list:
-		days = cint(self.settings.tanesw_container_tracking_days) or 45
-		return frappe.get_all(
-			"Vessel Allocation",
-			filters={"company": self.company, "arrival_date": (">=", add_days(nowdate(), -days))},
-			fields=["name", "mrn", "vessel_name", "voyage_number", "arrival_date"],
-		)
+		return get_tracked_vessel_allocations(self.company, self.settings.tanesw_container_tracking_days)
 
 	def track_vessel(self, allocation):
 		bills = get_bills_for_delivery_place(self.client, allocation.mrn, self.delivery_place_code)
@@ -308,6 +303,22 @@ class ContainerTracker:
 		# the mirror DocTypes are read-only for every role: only the tracker writes them
 		doc.flags.ignore_permissions = True
 		doc.save()
+
+
+def get_tracked_vessel_allocations(company: str, tracking_days: int | None = None) -> list:
+	"""Vessel Allocations that arrived within the tracking days of the ICD Setting"""
+
+	if tracking_days is None:
+		tracking_days = frappe.db.get_value(
+			"ICD Setting", {"company": company}, "tanesw_container_tracking_days"
+		)
+
+	days = cint(tracking_days) or 45
+	return frappe.get_all(
+		"Vessel Allocation",
+		filters={"company": company, "arrival_date": (">=", add_days(nowdate(), -days))},
+		fields=["name", "mrn", "vessel_name", "voyage_number", "arrival_date"],
+	)
 
 
 def get_port_storage(container, bands: dict) -> dict:
