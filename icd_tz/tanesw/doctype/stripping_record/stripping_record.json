@@ -1,0 +1,183 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "container_unpacking",
+  "report_no",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "crn",
+  "stripping_date",
+  "status_section",
+  "status",
+  "reported_on",
+  "has_bls",
+  "column_break_status",
+  "message",
+  "bls_section",
+  "bls",
+  "response_section",
+  "submission_response"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "label": "Container No",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "container_unpacking",
+   "fieldtype": "Link",
+   "label": "Container Unpacking",
+   "read_only": 1,
+   "options": "Container Unpacking",
+   "in_standard_filter": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "report_no",
+   "fieldtype": "Data",
+   "label": "Stripping Report No",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "read_only": 1,
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stripping_date",
+   "fieldtype": "Date",
+   "label": "Stripping Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Report to TANeSW"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Queued\nWaiting for TANeSW\nReported\nFailed",
+   "default": "Queued",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reported_on",
+   "fieldtype": "Datetime",
+   "label": "Reported On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "has_bls",
+   "fieldtype": "Check",
+   "label": "B/Ls Added",
+   "read_only": 1,
+   "default": "0",
+   "description": "TANeSW accepted the B/Ls: a resend only submits"
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bls_section",
+   "fieldtype": "Section Break",
+   "label": "B/Ls"
+  },
+  {
+   "fieldname": "bls",
+   "fieldtype": "Table",
+   "label": "B/Ls",
+   "read_only": 1,
+   "options": "Stripping Record BL"
+  },
+  {
+   "fieldname": "response_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW Response",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "submission_response",
+   "fieldtype": "Code",
+   "label": "Submission Response",
+   "read_only": 1,
+   "options": "JSON"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Stripping Record",
+ "owner": "Administrator",
+ "states": [],
+ "in_create": 1,
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "title_field": "container_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "container_unpacking,report_no,mrn,crn"
+}
