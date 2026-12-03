@@ -181,7 +181,3 @@ def get_delivery_order_list(
 	client: TANeSWClient, crn: str | None = None, page: int = 0, size: int = 50
 ) -> dict:
 	return client.get(f"{DELIVERY_ORDER_PATH}/list", {"page": page, "size": size, "crn": crn})
-
-
-def submit_transfer(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(TRANSFER_PATH, payload, is_write=True)
