@@ -82,6 +82,7 @@ after_install = [
 	"icd_tz.patches.create_property_setters.execute",
 	"icd_tz.patches.create_tanesw_user_role.execute",
 	"icd_tz.patches.create_tanesw_vessel_allocation_notifications.execute",
+	"icd_tz.patches.create_tanesw_container_reallocation_notifications.execute",
 ]
 after_migrate = [
 	"icd_tz.patches.create_custom_fields.execute",
