@@ -37,6 +37,7 @@
   "diverted_to",
   "diverted_on",
   "tracking_complete",
+  "is_reallocated",
   "port_storage_section",
   "cargo_type",
   "port_days",
@@ -248,6 +249,15 @@
    "fieldname": "tracking_complete",
    "fieldtype": "Check",
    "label": "Tracking Complete",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "TANeSW took the container off our B/Ls before it reached us",
+   "fieldname": "is_reallocated",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Reallocated",
    "read_only": 1
   },
   {
