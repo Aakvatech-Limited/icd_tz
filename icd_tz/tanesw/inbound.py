@@ -12,6 +12,7 @@ INBOUND = "Inbound"
 PAGE_SIZE = 100
 # a Simple Transfer to us is approved, then carried in within days
 LOOKBACK_DAYS = 14
+MANIFEST_FIELDS = ("manifest", "manifest_update", "manifest_message")
 
 
 class Inbound:
@@ -105,6 +106,10 @@ class Inbound:
 		)
 		rows = detail.get("trsfSimplCntrRList") or []
 		received = self.get_received_containers(doc, [row.get("cntrNo") for row in rows])
+		# the manifest update of a container stays with it, or the sync would apply it again each run
+		applied = {
+			row.container_no: {field: row.get(field) for field in MANIFEST_FIELDS} for row in doc.containers
+		}
 		doc.set(
 			"containers",
 			[
@@ -113,6 +118,7 @@ class Inbound:
 					"container_size": row.get("cntrSizeCd"),
 					"seal_no": row.get("sealNo") or row.get("sealNo1"),
 					"status": "Received" if row.get("cntrNo") in received else "Expected",
+					**applied.get(row.get("cntrNo"), {}),
 				}
 				for row in rows
 			],
