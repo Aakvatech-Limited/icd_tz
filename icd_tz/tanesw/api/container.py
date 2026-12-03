@@ -5,7 +5,7 @@ from frappe.utils import add_days, cint, date_diff, get_datetime, getdate, now_d
 from icd_tz.icd_tz.api.port_expenses import get_cargo_type, get_charge_of_day, get_port_storage_bands
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.icd_tz.doctype.icd_container.icd_container import get_port_storage_setting
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import TANeSWClient, get_read_sync_companies
 from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_container_history, search_crn
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 
@@ -403,11 +403,10 @@ def get_port_storage(container, bands: dict) -> dict:
 
 
 def enqueue_container_tracking():
-	"""Scheduler entry: one long job per company with TANeSW read sync on"""
+	"""Scheduler entry: one long job per company with read sync on, a TANeSW login and no pause"""
 
-	for company in frappe.get_all("ICD Setting", filters={"enable_tanesw_read_sync": 1}, pluck="company"):
-		if not Outage(company).is_paused:
-			enqueue_company_tracking(company)
+	for company in get_read_sync_companies():
+		enqueue_company_tracking(company)
 
 
 def enqueue_company_tracking(company: str):
