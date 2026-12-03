@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, now_datetime, nowdate
 
-from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows
+from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows, get_read_sync_companies
 from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_expected_transfers, get_manifest_list
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 from icd_tz.tanesw.sync import get_date
@@ -178,11 +178,10 @@ class VesselAllocationWatch:
 
 
 def enqueue_allocation_watches():
-	"""Scheduler entry: one long job per company with TANeSW read sync on"""
+	"""Scheduler entry: one long job per company with read sync on, a TANeSW login and no pause"""
 
-	for company in frappe.get_all("ICD Setting", filters={"enable_tanesw_read_sync": 1}, pluck="company"):
-		if not Outage(company).is_paused:
-			enqueue_allocation_watch(company)
+	for company in get_read_sync_companies():
+		enqueue_allocation_watch(company)
 
 
 def enqueue_allocation_watch(company: str):
