@@ -132,7 +132,10 @@
   "column_break_rs2fh",
   "no_of_billed_days",
   "section_break_517wd",
-  "container_dates"
+  "container_dates",
+  "tanesw_transfer_section",
+  "tanesw_transfer",
+  "transferred_on"
  ],
  "fields": [
   {
@@ -909,12 +912,32 @@
   {
    "fieldname": "section_break_dxjt",
    "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "tanesw_transfer_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW Transfer",
+   "collapsible": 1,
+   "depends_on": "tanesw_transfer"
+  },
+  {
+   "fieldname": "tanesw_transfer",
+   "fieldtype": "Link",
+   "label": "Container Transfer",
+   "options": "Container Transfer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transferred_on",
+   "fieldtype": "Datetime",
+   "label": "Transferred On",
+   "read_only": 1
   }
  ],
  "in_create": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-26 15:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "Container",
