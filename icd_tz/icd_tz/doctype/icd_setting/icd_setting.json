@@ -82,6 +82,7 @@
   "enable_tanesw_icd_link",
   "enable_tanesw_manifest_sync",
   "enable_tanesw_anomaly_tracking",
+  "enable_tanesw_allocation_alerts",
   "column_break_tanesw_checks",
   "enable_tanesw_reception_date_check",
   "enable_tanesw_port_charge_check",
@@ -491,6 +492,13 @@
    "label": "Enable Anomaly Tracking"
   },
   {
+   "default": "0",
+   "depends_on": "enable_tanesw_read_sync",
+   "fieldname": "enable_tanesw_allocation_alerts",
+   "fieldtype": "Check",
+   "label": "Enable Vessel Allocation Alerts"
+  },
+  {
    "fieldname": "column_break_tanesw_checks",
    "fieldtype": "Column Break"
   },
@@ -597,7 +605,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 16:51:51.288750",
+ "modified": "2026-12-03 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
