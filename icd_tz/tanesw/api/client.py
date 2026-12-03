@@ -243,6 +243,9 @@ class TANeSWClient:
 	def post(self, path: str, payload: dict | None = None, is_write: bool = False) -> dict:
 		return get_json(self.request("POST", path, is_write=is_write, json=payload or {}))
 
+	def put(self, path: str, payload: dict | None = None) -> dict:
+		return get_json(self.request("PUT", path, is_write=True, json=payload or {}))
+
 	def delete(self, path: str) -> dict:
 		return get_json(self.request("DELETE", path, is_write=True))
 
