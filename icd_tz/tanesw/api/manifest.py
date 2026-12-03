@@ -1,4 +1,4 @@
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows
 
 MANIFEST_PATH = "/cgm/api/v1/cgme/mnfs/imp/imp-mnfs"
 BL_LIST_PATH = f"{MANIFEST_PATH}/mrn"
@@ -39,6 +39,15 @@ def get_bl_list(client: TANeSWClient, mrn: str, page: int = 0, size: int = 50) -
 	)
 
 
+def get_bills_for_delivery_place(client: TANeSWClient, mrn: str, delivery_place_code: str) -> list[dict]:
+	"""Master B/Ls of an MRN for one delivery place: TANeSW cannot filter the list by it, so it is filtered here"""
+
+	size = 1000
+	bills = get_all_rows(lambda page: get_bl_list(client, mrn, page, size), "impMnfsBlLst", size)
+	code = delivery_place_code.strip().upper()
+	return [bill for bill in bills if str(bill.get("dlvrPlcCd") or "").strip().upper() == code]
+
+
 def get_bl_containers(client: TANeSWClient, mrn: str, page: int = 0, size: int = 50) -> dict:
 	return client.get(f"{MANIFEST_PATH}/bl", {"key": mrn, "page": page, "size": size})
 
@@ -71,6 +80,24 @@ def search_transfers(
 
 def get_transfer_detail(client: TANeSWClient, declaration_no: str) -> dict:
 	return client.get(f"{TRANSFER_PATH}/{declaration_no}")
+
+
+def get_expected_transfers(
+	client: TANeSWClient, date_from: str, date_to: str, page: int = 0, size: int = 100
+) -> dict:
+	"""Expected ICD Transfer list: per manifest for our ICD, Total, Target (landed) and Declared containers
+
+	Covers arrived cargo only: a range into the future returns no future vessels.
+	"""
+
+	params = {
+		"page": page,
+		"size": size,
+		"srchArvlDtFrom": date_from,
+		"srchArvlDtTo": date_to,
+		"srchCagTp": "C",
+	}
+	return client.get(f"{TRANSFER_PATH}/xptd", params)
 
 
 def search_usable_cargo(
