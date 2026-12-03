@@ -13,6 +13,7 @@ from icd_tz.icd_tz.api.utils import (
 	set_container_cf_company,
 	validate_delivered_container,
 )
+from icd_tz.tanesw.inspection_booking import refresh_yard_bookings, set_date_difference
 
 
 class InYardContainerBooking(Document):
@@ -56,6 +57,21 @@ class InYardContainerBooking(Document):
 	def validate(self):
 		validate_cf_agent(self.c_and_f_company, self.clearing_agent)
 		self.validate_duplicate_booking()
+		if self.inspection_booking:
+			set_date_difference(self)
+
+	def on_update(self):
+		self.refresh_inspection_booking()
+
+	def on_cancel(self):
+		self.refresh_inspection_booking()
+
+	def after_delete(self):
+		self.refresh_inspection_booking()
+
+	def refresh_inspection_booking(self):
+		if self.inspection_booking:
+			refresh_yard_bookings(self.inspection_booking)
 
 	def validate_duplicate_booking(self):
 		"""Allow one booking per container, a repeat one must come from a Container Inspection"""
