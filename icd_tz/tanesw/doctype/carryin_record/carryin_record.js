@@ -1,4 +1,4 @@
-frappe.ui.form.on("TANeSW Carry In Container", {
+frappe.ui.form.on("Carryin Record", {
   refresh(frm) {
     if (frm.doc.status !== "Failed") return;
     frm.add_custom_button(__("Report Again"), () =>
