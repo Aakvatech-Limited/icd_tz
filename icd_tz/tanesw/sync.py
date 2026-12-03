@@ -116,10 +116,10 @@ class MirrorSync:
 		)
 		return self.save(container)
 
-	def sync_declaration(self, tansad_no: str):
-		"""One Customs Declaration, read by its TANSAD number"""
+	def sync_declaration(self, tansad_no: str, response: dict | None = None):
+		"""One Customs Declaration, read by its TANSAD number, or from its booking detail already read"""
 
-		response = get_booking_detail(self.client, tansad_no) or {}
+		response = response or get_booking_detail(self.client, tansad_no) or {}
 		tansad = response.get("tansadInfo") or {}
 		bill = response.get("blInfo") or {}
 		declaration = self.get_or_new("Customs Declaration", {"tansad_no": tansad_no})
