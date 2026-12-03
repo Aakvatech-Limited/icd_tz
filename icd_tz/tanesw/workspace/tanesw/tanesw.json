@@ -64,7 +64,7 @@
   {
    "type": "Card Break",
    "label": "Records",
-   "link_count": 8,
+   "link_count": 9,
    "hidden": 0,
    "onboard": 0,
    "is_query_report": 0,
@@ -102,6 +102,18 @@
    "label": "Transfer Declaration",
    "link_type": "DocType",
    "link_to": "Transfer Declaration",
+   "is_query_report": 0,
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "dependencies": "",
+   "only_for": ""
+  },
+  {
+   "type": "Link",
+   "label": "Transfer Declaration Change",
+   "link_type": "DocType",
+   "link_to": "Transfer Declaration Change",
    "is_query_report": 0,
    "hidden": 0,
    "onboard": 0,
