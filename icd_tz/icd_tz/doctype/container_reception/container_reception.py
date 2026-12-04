@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe.utils import cint
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType
@@ -52,6 +53,46 @@ class ContainerReception(Document):
 	def validate(self):
 		self.validate_container_no()
 		self.validate_duplicate_cr()
+		self.validate_equipment_condition()
+
+	def validate_equipment_condition(self, submitting=False):
+		if not self.company:
+			self.company = frappe.defaults.get_user_default("Company")
+		previous = self.get_doc_before_save()
+		if previous and previous.equipment_condition_policy:
+			self.equipment_condition_policy = previous.equipment_condition_policy
+		else:
+			mandatory = cint(get_icd_setting(self.company).require_equipment_condition)
+			if not self.equipment_condition_policy:
+				self.equipment_condition_required = mandatory
+			self.equipment_condition_policy = "Mandatory" if mandatory else "Optional"
+
+		surfaces = {
+			"Top": "top", "Bottom": "bottom", "Front": "front",
+			"Rear": "rear", "Right Side": "right_side", "Left Side": "left_side",
+		}
+		for row in self.equipment_defects:
+			if row.surface not in surfaces or not row.condition:
+				frappe.throw(_("Defect row {0}: select a surface and condition").format(row.idx))
+			if not (0 <= row.position_x <= 1 and 0 <= row.position_y <= 1):
+				frappe.throw(_("Defect row {0}: coordinates must be between zero and one").format(row.idx))
+		if self.equipment_defects or self.equipment_condition_completed:
+			for surface, field in surfaces.items():
+				# Preserve legacy classifications and references; add only missing states.
+				states = {row.state for row in self.get(field)}
+				for defect in self.equipment_defects:
+					if defect.surface == surface and defect.condition not in states:
+						self.append(field, {"state": defect.condition})
+						states.add(defect.condition)
+		if submitting:
+			if self.equipment_condition_required and not self.equipment_condition_completed:
+				frappe.throw(_("Complete the equipment condition assessment before submitting."))
+			if (
+				self.equipment_condition_policy == "Mandatory"
+				and not self.equipment_condition_required
+				and not (self.equipment_condition_exception or "").strip()
+			):
+				frappe.throw(_("Enter an exception reason for skipping the equipment condition assessment."))
 
 	def validate_container_no(self):
 		"""A best pick movement order names its container only once the driver has picked it"""
@@ -73,6 +114,7 @@ class ContainerReception(Document):
 		if not self.clerk:
 			frappe.throw("Clerk is missing, Please select clerk to proceed..!")
 
+		self.validate_equipment_condition(submitting=True)
 		attach_gate_in(self)
 
 	def on_submit(self):
@@ -459,3 +501,12 @@ def get_destination_details(abbr_for_destination: str | None) -> dict:
 		"country_of_destination": get_country_of_destination(abbr_for_destination),
 		"place_of_destination": place_of_destination,
 	}
+
+
+@frappe.whitelist()
+def get_equipment_condition_default(company):
+	"""Return only the reception policy for a company accessible to the operator."""
+	if not frappe.has_permission("Container Reception", "create"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.get_doc("Company", company).check_permission("read")
+	return cint(get_icd_setting(company).require_equipment_condition)
