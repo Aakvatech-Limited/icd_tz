@@ -16,7 +16,7 @@ def equipment_scene(surface, size):
 	if surface in ("Front", "Rear"):
 		origin, u, v, depth = [95, 45], [75, 18], [0, 76], [84, -29]
 	elif surface in ("Top", "Bottom"):
-		origin, u, v, depth = [40, 45], [length, -15], [42, 32], [0, 43]
+		origin, u, v, depth = [30, 45], [length, -15], [42, 32], [0, 43]
 	else:
 		origin, u, v, depth = [22, 52], [length, 0], [0, 76], [38, -27]
 	if surface in ("Rear", "Right Side", "Bottom"):
@@ -47,7 +47,7 @@ def outline_points(kind, points):
 
 def equipment_scene_svg(surface, size, defects):
 	scene = equipment_scene(surface, size)
-	o, u, v, depth = (scene[k] for k in ("origin", "u", "v", "depth"))
+	depth = scene["depth"]
 
 	def xy(point):
 		return ",".join(f"{n:.3f}" for n in point)
@@ -64,7 +64,7 @@ def equipment_scene_svg(surface, size, defects):
 	a, b, c, d = [project(scene, x, y) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
 	edge = (a, d) if depth[0] < 0 else (b, c)
 	top_edge = (d, c) if depth[1] > 0 else (a, b)
-	parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 170" width="100%" height="135">']
+	parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" width="100%" height="135">']
 	parts.append(polygon([*top_edge, shifted(top_edge[1]), shifted(top_edge[0])], "#aab9c8"))
 	parts.append(polygon([*edge, shifted(edge[1]), shifted(edge[0])], "#8295a7"))
 	parts.append(polygon([a, b, c, d], "#dce5ed"))
@@ -84,3 +84,11 @@ def equipment_scene_svg(surface, size, defects):
 		parts.append(f'<circle cx="{x:.3f}" cy="{y:.3f}" r="9" fill="{color}" stroke="white"/>')
 		parts.append(f'<text x="{x:.3f}" y="{y+3:.3f}" fill="white" font-size="9" text-anchor="middle">{int(row.idx)}</text>')
 	return "".join(parts) + "</svg>"
+
+
+def equipment_scene_catalog():
+	"""Static geometry only: no document data or permission bypass."""
+	return {
+		size: {surface: equipment_scene(surface, size) for surface in SURFACES}
+		for size in ("20", "40")
+	}
