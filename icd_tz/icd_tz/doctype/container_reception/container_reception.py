@@ -518,7 +518,7 @@ def get_destination_details(abbr_for_destination: str | None) -> dict:
 
 
 @frappe.whitelist()
-def get_equipment_condition_default(company):
+def get_equipment_condition_default(company: str) -> dict:
 	"""Return only the reception policy for a company accessible to the operator."""
 	if not frappe.has_permission("Container Reception", "create"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -566,7 +566,7 @@ def validate_annotation(row):
 
 
 @frappe.whitelist()
-def get_equipment_view(size=None):
+def get_equipment_view(size: str | None = None) -> dict:
 	from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_view
 
 	if not frappe.has_permission("Container Reception", "read"):

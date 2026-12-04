@@ -6,7 +6,7 @@ from frappe.utils import add_months, get_first_day, get_last_day, getdate, today
 
 
 @frappe.whitelist()
-def get_data(filters=None, **kwargs):
+def get_data(filters: str | dict | None = None, **kwargs) -> dict:
 	"""Aggregate only receptions the requesting user can read. Do not share cached results."""
 	frappe.has_permission("Container Reception", "read", throw=True)
 	filters = frappe._dict(frappe.parse_json(filters) or {})

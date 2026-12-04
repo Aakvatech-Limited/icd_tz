@@ -59,8 +59,9 @@ def equipment_scene_svg(surface, size, defects):
 		return [point[i] + depth[i] for i in range(2)]
 
 	def polygon(points, fill, stroke="#475569", opacity=1):
+		vertices = " ".join(xy(point) for point in points)
 		return (
-			f'<polygon points="{" ".join(map(xy, points))}" fill="{fill}" '
+			f'<polygon points="{vertices}" fill="{fill}" '
 			f'fill-opacity="{opacity}" stroke="{stroke}" stroke-width="1.5"/>'
 		)
 
