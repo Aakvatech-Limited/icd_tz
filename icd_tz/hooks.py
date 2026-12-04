@@ -348,3 +348,8 @@ scheduler_events = {
 # auth_hooks = [
 # 	"icd_tz.auth.validate"
 # ]
+
+# Shared equipment condition geometry for the EIR print format.
+jinja = {
+	"methods": ["icd_tz.icd_tz.doctype.container_reception.equipment_scene.equipment_scene_svg"],
+}
