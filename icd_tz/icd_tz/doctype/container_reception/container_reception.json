@@ -65,6 +65,7 @@
   "equipment_condition_column",
   "equipment_condition_exception",
   "equipment_condition_policy",
+  "equipment_inspection_criteria",
   "equipment_surface_section",
   "equipment_top_status",
   "equipment_bottom_status",
@@ -606,7 +607,8 @@
   {
    "fieldname": "equipment_condition_exception",
    "fieldtype": "Small Text",
-   "label": "Exception Reason"
+   "label": "Exception Reason",
+   "depends_on": "eval:doc.equipment_condition_policy === \"Mandatory\" && !doc.equipment_condition_required"
   },
   {
    "fieldname": "equipment_condition_policy",
@@ -616,6 +618,14 @@
    "read_only": 1,
    "hidden": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "equipment_inspection_criteria",
+   "fieldtype": "Small Text",
+   "label": "Equipment Inspection Criteria",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.equipment_inspection_criteria"
   },
   {
    "fieldname": "equipment_condition_visual_section",

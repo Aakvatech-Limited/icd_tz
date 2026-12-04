@@ -2,7 +2,6 @@
 # For license information, please see license.txt
 
 import json
-import math
 
 import frappe
 from frappe import _
@@ -62,15 +61,22 @@ class ContainerReception(Document):
 		previous = self.get_doc_before_save()
 		if previous and previous.equipment_condition_policy and previous.company == self.company:
 			self.equipment_condition_policy = previous.equipment_condition_policy
+			self.equipment_inspection_criteria = previous.equipment_inspection_criteria
 		else:
-			mandatory = cint(get_icd_setting(self.company).require_equipment_condition)
+			settings = get_icd_setting(self.company)
+			mandatory = cint(settings.require_equipment_condition)
+			self.equipment_inspection_criteria = settings.equipment_inspection_criteria
 			if not self.equipment_condition_policy or (previous and previous.company != self.company):
 				self.equipment_condition_required = mandatory
 			self.equipment_condition_policy = "Mandatory" if mandatory else "Optional"
 
 		surfaces = {
-			"Top": "top", "Bottom": "bottom", "Front": "front",
-			"Rear": "rear", "Right Side": "right_side", "Left Side": "left_side",
+			"Top": "top",
+			"Bottom": "bottom",
+			"Front": "front",
+			"Rear": "rear",
+			"Right Side": "right_side",
+			"Left Side": "left_side",
 		}
 		for row in self.get("equipment_defects", []):
 			if row.surface not in surfaces or not row.condition:
@@ -515,19 +521,21 @@ def get_equipment_condition_default(company):
 	if not frappe.has_permission("Container Reception", "create"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	frappe.get_doc("Company", company).check_permission("read")
-	return cint(get_icd_setting(company).require_equipment_condition)
+	settings = get_icd_setting(company)
+	return {
+		"required": cint(settings.require_equipment_condition),
+		"criteria": settings.equipment_inspection_criteria,
+	}
 
 
 def validate_annotation(row):
 	"""Validate normalized geometry before it is used in diagrams or print."""
+
 	def valid_point(point):
 		return (
 			isinstance(point, list)
 			and len(point) == 2
-			and all(
-				type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
-				for value in point
-			)
+			and all(type(value) in (int, float) and 0 <= value <= 1 for value in point)
 		)
 
 	kind = row.annotation_type or "Point"
@@ -548,9 +556,7 @@ def validate_annotation(row):
 			frappe.throw(_("Polygon requires at least three points."))
 	if not all(valid_point(point) for point in points):
 		frappe.throw(_("Annotation coordinates must be between zero and one."))
-	if kind in ("Rectangle", "Ellipse") and (
-		points[0][0] == points[1][0] or points[0][1] == points[1][1]
-	):
+	if kind in ("Rectangle", "Ellipse") and (points[0][0] == points[1][0] or points[0][1] == points[1][1]):
 		frappe.throw(_("Annotation area must have nonzero width and height."))
 	row.position_x, row.position_y = points[0]
 	row.annotation_type = kind
@@ -558,9 +564,9 @@ def validate_annotation(row):
 
 
 @frappe.whitelist()
-def get_equipment_scene_catalog():
-	from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_scene_catalog
+def get_equipment_view(size=None):
+	from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_view
 
 	if not frappe.has_permission("Container Reception", "read"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return equipment_scene_catalog()
+	return equipment_view(size)
