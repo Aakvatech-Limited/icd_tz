@@ -19,6 +19,8 @@
   "countries",
   "column_break_ixzw",
   "gatepass_cancellation_item",
+  "equipment_condition_section",
+  "require_equipment_condition",
   "fcl_services_tab",
   "fcl_example_sec",
   "column_break_omji",
@@ -571,6 +573,19 @@
   {
    "fieldname": "column_break_pqku",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "equipment_condition_section",
+   "fieldtype": "Section Break",
+   "label": "Equipment Condition",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "require_equipment_condition",
+   "fieldtype": "Check",
+   "label": "Equipment Condition Assessment Mandatory by Default",
+   "default": "0",
+   "description": "Default for new Container Receptions; can be overridden per reception."
   }
  ],
  "index_web_pages_for_search": 1,
