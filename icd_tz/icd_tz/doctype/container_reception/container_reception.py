@@ -2,11 +2,10 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import cint
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType
-from frappe.utils import get_link_to_form, getdate, nowdate, time_diff_in_hours
+from frappe.utils import cint, get_link_to_form, getdate, nowdate, time_diff_in_hours
 from frappe.utils.background_jobs import enqueue
 
 from icd_tz.icd_tz.api.edi.codeco import attach_gate_in
@@ -58,11 +57,11 @@ class ContainerReception(Document):
 		if not self.company:
 			self.company = frappe.defaults.get_user_default("Company")
 		previous = self.get_doc_before_save()
-		if previous and previous.equipment_condition_policy:
+		if previous and previous.equipment_condition_policy and previous.company == self.company:
 			self.equipment_condition_policy = previous.equipment_condition_policy
 		else:
 			mandatory = cint(get_icd_setting(self.company).require_equipment_condition)
-			if not self.equipment_condition_policy:
+			if not self.equipment_condition_policy or (previous and previous.company != self.company):
 				self.equipment_condition_required = mandatory
 			self.equipment_condition_policy = "Mandatory" if mandatory else "Optional"
 
@@ -70,7 +69,7 @@ class ContainerReception(Document):
 			"Top": "top", "Bottom": "bottom", "Front": "front",
 			"Rear": "rear", "Right Side": "right_side", "Left Side": "left_side",
 		}
-		for row in self.equipment_defects:
+		for row in self.get("equipment_defects", []):
 			if row.surface not in surfaces or not row.condition:
 				frappe.throw(_("Defect row {0}: select a surface and condition").format(row.idx))
 			if not (0 <= row.position_x <= 1 and 0 <= row.position_y <= 1):
@@ -78,7 +77,7 @@ class ContainerReception(Document):
 		if self.equipment_defects or self.equipment_condition_completed:
 			for surface, field in surfaces.items():
 				# Preserve legacy classifications and references; add only missing states.
-				states = {row.state for row in self.get(field)}
+				states = {row.state for row in self.get(field, [])}
 				for defect in self.equipment_defects:
 					if defect.surface == surface and defect.condition not in states:
 						self.append(field, {"state": defect.condition})
