@@ -242,3 +242,21 @@ def create_bulk_inspections(data):
 		)
 
 	return count
+
+
+@frappe.whitelist()
+def get_gate_in_reception(inspection):
+	"""Resolve the gate-in record for an existing inspection, including HBL inspections."""
+	doc = frappe.get_doc("Container Inspection", inspection)
+	doc.check_permission("read")
+	if not doc.container_id:
+		return
+	reception = frappe.db.get_value("Container", doc.container_id, "container_reception")
+	if not reception:
+		return
+	return next(
+		iter(
+			frappe.get_list("Container Reception", filters={"name": reception, "docstatus": 1}, pluck="name")
+		),
+		None,
+	)

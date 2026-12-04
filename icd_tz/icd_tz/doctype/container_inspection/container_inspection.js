@@ -3,6 +3,26 @@
 
 frappe.ui.form.on("Container Inspection", {
   refresh: (frm) => {
+    if (
+      !frm.is_new() &&
+      frm.doc.container_id &&
+      frappe.model.can_read("Container Reception")
+    ) {
+      frm.add_custom_button(__("View Gate-In Reception"), async () => {
+        const reception = await frappe.xcall(
+          "icd_tz.icd_tz.doctype.container_inspection.container_inspection.get_gate_in_reception",
+          { inspection: frm.doc.name }
+        );
+        if (reception)
+          frappe.set_route("Form", "Container Reception", reception);
+        else
+          frappe.show_alert(
+            __(
+              "No accessible submitted reception is linked to this inspection."
+            )
+          );
+      });
+    }
     frm.trigger("set_filters");
     frm.trigger("create_service_order");
     frm.trigger("create_additional_booking");

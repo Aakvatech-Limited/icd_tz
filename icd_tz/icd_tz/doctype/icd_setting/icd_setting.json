@@ -21,6 +21,7 @@
   "gatepass_cancellation_item",
   "equipment_condition_section",
   "require_equipment_condition",
+  "equipment_inspection_criteria",
   "fcl_services_tab",
   "fcl_example_sec",
   "column_break_omji",
@@ -612,6 +613,12 @@
    "label": "Equipment Condition Assessment Mandatory by Default",
    "default": "0",
    "description": "Default for new Container Receptions; can be overridden per reception."
+  },
+  {
+   "fieldname": "equipment_inspection_criteria",
+   "fieldtype": "Small Text",
+   "label": "Equipment Inspection Criteria",
+   "description": "Enter the approved procedure or reference and version used by the company. Displayed on new Container Receptions."
   }
  ],
  "index_web_pages_for_search": 1,
