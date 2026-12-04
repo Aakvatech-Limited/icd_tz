@@ -65,6 +65,16 @@
   "equipment_condition_column",
   "equipment_condition_exception",
   "equipment_condition_policy",
+  "equipment_surface_section",
+  "equipment_top_status",
+  "equipment_bottom_status",
+  "equipment_front_status",
+  "equipment_surface_column",
+  "equipment_rear_status",
+  "equipment_left_side_status",
+  "equipment_right_side_status",
+  "equipment_surface_remarks",
+  "equipment_defect_count",
   "equipment_condition_visual_section",
   "equipment_condition_diagram",
   "equipment_defects_section",
@@ -633,6 +643,65 @@
    "fieldtype": "Section Break",
    "label": "Existing Condition Classifications",
    "collapsible": 1
+  },
+  {
+   "fieldname": "equipment_surface_section",
+   "fieldtype": "Section Break",
+   "label": "Surface Assessment"
+  },
+  {
+   "fieldname": "equipment_top_status",
+   "fieldtype": "Select",
+   "label": "Top",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_bottom_status",
+   "fieldtype": "Select",
+   "label": "Bottom",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_front_status",
+   "fieldtype": "Select",
+   "label": "Front",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_surface_column",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "equipment_rear_status",
+   "fieldtype": "Select",
+   "label": "Rear",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_left_side_status",
+   "fieldtype": "Select",
+   "label": "Left Side",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_right_side_status",
+   "fieldtype": "Select",
+   "label": "Right Side",
+   "options": "\nInspected\nNot Accessible"
+  },
+  {
+   "fieldname": "equipment_surface_remarks",
+   "fieldtype": "Small Text",
+   "label": "Inaccessible Surface Reasons"
+  },
+  {
+   "fieldname": "equipment_defect_count",
+   "fieldtype": "Int",
+   "label": "Defect Count",
+   "read_only": 1,
+   "default": "0",
+   "in_standard_filter": 1
   }
  ],
  "index_web_pages_for_search": 1,
