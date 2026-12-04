@@ -245,7 +245,7 @@ def create_bulk_inspections(data):
 
 
 @frappe.whitelist()
-def get_gate_in_reception(inspection):
+def get_gate_in_reception(inspection: str) -> str | None:
 	"""Resolve the gate-in record for an existing inspection, including HBL inspections."""
 	doc = frappe.get_doc("Container Inspection", inspection)
 	doc.check_permission("read")

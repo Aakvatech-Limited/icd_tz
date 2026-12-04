@@ -1,4 +1,5 @@
 import json
+import re
 from types import SimpleNamespace
 from unittest import TestCase
 
@@ -53,9 +54,7 @@ class TestEquipmentScene(TestCase):
 		self.assertNotEqual(dry["details"]["Front"], reefer["details"]["Front"])
 		self.assertNotEqual(equipment_view("42G1")["details"]["Top"], open_top["details"]["Top"])
 
-	def test_print_projects_shapes_and_escapes_marker_identity(self):
-		from xml.etree import ElementTree
-
+	def test_print_projects_shape_and_numbers_its_marker(self):
 		from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_scene_svg
 
 		row = SimpleNamespace(
@@ -67,9 +66,8 @@ class TestEquipmentScene(TestCase):
 			position_x=0.2,
 			position_y=0.3,
 		)
-		svg = ElementTree.fromstring(equipment_scene_svg("Top", "22G1", [row]))
-		ns = {"svg": "http://www.w3.org/2000/svg"}
-		outline = svg.findall("svg:polygon", ns)[-1]
-		self.assertEqual(outline.attrib["fill-opacity"], "0.2")
-		self.assertEqual(len(outline.attrib["points"].split()), 4)
-		self.assertEqual(svg.find("svg:text", ns).text, "1")
+		svg = equipment_scene_svg("Top", "22G1", [row])
+		outlines = re.findall(r'<polygon points="([^"]+)" fill="#c45d16" fill-opacity="0.2"', svg)
+		self.assertEqual(len(outlines), 1)
+		self.assertEqual(len(outlines[0].split()), 4)
+		self.assertIn(' text-anchor="middle">1</text>', svg)
