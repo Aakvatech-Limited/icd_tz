@@ -208,17 +208,30 @@ class TestManifestSync(FrappeTestCase):
 			"Purchase Order: _T-PO-MOVED",
 		)
 
-	def test_a_draft_order_for_a_moved_box_cannot_be_submitted(self):
+	def make_order_for_moved_box(self, action: str):
 		self.make_reallocation(BOX_20, "Removed")
 		order = frappe.new_doc("Purchase Order")
+		order.company = get_test_company()
+		order._action = action
 		for idx, container_no in enumerate((BOX_40, BOX_20), start=1):
 			order.append("items", {"idx": idx, "icd_container": get_container(self.manifest, container_no)})
+
+		return order
+
+	def test_a_moved_box_cannot_be_submitted(self):
+		order = self.make_order_for_moved_box("submit")
 
 		with self.assertRaisesRegex(frappe.ValidationError, "Remove rows 2"):
 			validate_no_moved_containers(order)
 
 		order.items = order.items[:1]
 		validate_no_moved_containers(order)
+
+	def test_saving_a_moved_box_warns(self):
+		frappe.clear_messages()
+		validate_no_moved_containers(self.make_order_for_moved_box("save"))
+
+		self.assertIn("Remove rows 2", str(frappe.get_message_log()))
 
 	def test_a_box_given_back_is_expected_again(self):
 		self.make_reallocation(BOX_20, "Removed")
