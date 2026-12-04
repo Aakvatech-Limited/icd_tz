@@ -1,0 +1,125 @@
+{
+ "doctype": "DocType",
+ "name": "Container Reception Defect",
+ "module": "Icd Tz",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "surface",
+  "condition",
+  "severity",
+  "column_break_details",
+  "position_x",
+  "position_y",
+  "annotation_type",
+  "annotation_geometry",
+  "evidence_section",
+  "photograph",
+  "remarks",
+  "column_break_measurement",
+  "length_mm",
+  "width_mm",
+  "depth_mm"
+ ],
+ "fields": [
+  {
+   "fieldname": "surface",
+   "fieldtype": "Select",
+   "label": "Surface",
+   "options": "Top\nBottom\nFront\nRear\nRight Side\nLeft Side",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Link",
+   "label": "Condition",
+   "options": "Container State",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "\nMinor\nMajor\nCritical",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_details",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "position_x",
+   "fieldtype": "Float",
+   "label": "X Position",
+   "precision": "6",
+   "reqd": 0
+  },
+  {
+   "fieldname": "position_y",
+   "fieldtype": "Float",
+   "label": "Y Position",
+   "precision": "6",
+   "reqd": 0
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Evidence",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "photograph",
+   "fieldtype": "Attach Image",
+   "label": "Photograph"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "column_break_measurement",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "length_mm",
+   "fieldtype": "Float",
+   "label": "Length (mm)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "width_mm",
+   "fieldtype": "Float",
+   "label": "Width (mm)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "depth_mm",
+   "fieldtype": "Float",
+   "label": "Depth (mm)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "annotation_type",
+   "fieldtype": "Select",
+   "label": "Annotation Type",
+   "options": "Point\nRectangle\nEllipse\nPolygon",
+   "default": "Point"
+  },
+  {
+   "fieldname": "annotation_geometry",
+   "fieldtype": "Code",
+   "label": "Geometry",
+   "options": "JSON",
+   "description": "Normalized array of [x,y] points; rectangle/ellipse use opposite corners."
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

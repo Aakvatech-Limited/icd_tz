@@ -1,11 +1,13 @@
 # Copyright (c) 2024, elius mgani and contributors
 # For license information, please see license.txt
 
+import json
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType
-from frappe.utils import get_link_to_form, getdate, nowdate, time_diff_in_hours
+from frappe.utils import cint, get_link_to_form, getdate, nowdate, time_diff_in_hours
 from frappe.utils.background_jobs import enqueue
 
 from icd_tz.icd_tz.api.edi.codeco import attach_gate_in
@@ -51,6 +53,59 @@ class ContainerReception(Document):
 	def validate(self):
 		self.validate_container_no()
 		self.validate_duplicate_cr()
+		self.validate_equipment_condition()
+
+	def validate_equipment_condition(self, submitting=False):
+		if not self.company:
+			self.company = frappe.defaults.get_user_default("Company")
+		previous = self.get_doc_before_save()
+		if previous and previous.equipment_condition_policy and previous.company == self.company:
+			self.equipment_condition_policy = previous.equipment_condition_policy
+			self.equipment_inspection_criteria = previous.equipment_inspection_criteria
+		else:
+			settings = get_icd_setting(self.company)
+			mandatory = cint(settings.require_equipment_condition)
+			self.equipment_inspection_criteria = settings.equipment_inspection_criteria
+			if not self.equipment_condition_policy or (previous and previous.company != self.company):
+				self.equipment_condition_required = mandatory
+			self.equipment_condition_policy = "Mandatory" if mandatory else "Optional"
+
+		surfaces = {
+			"Top": "top",
+			"Bottom": "bottom",
+			"Front": "front",
+			"Rear": "rear",
+			"Right Side": "right_side",
+			"Left Side": "left_side",
+		}
+		for row in self.get("equipment_defects", []):
+			if row.surface not in surfaces or not row.condition:
+				frappe.throw(_("Defect row {0}: select a surface and condition").format(row.idx))
+			validate_annotation(row)
+		self.equipment_defect_count = len(self.get("equipment_defects", []))
+		for surface, field in surfaces.items():
+			desired = {row.condition for row in self.equipment_defects if row.surface == surface}
+			for row in list(self.get(field, [])):
+				if row.equipment_generated and row.state not in desired and not row.reference:
+					self.remove(row)
+			states = {row.state for row in self.get(field, [])}
+			for state in sorted(desired - states):
+				self.append(field, {"state": state, "equipment_generated": 1})
+		if self.equipment_condition_completed:
+			statuses = [self.get(f"equipment_{field}_status") for field in surfaces.values()]
+			if any(status not in ("Inspected", "Not Accessible") for status in statuses):
+				frappe.throw(_("Record the assessment status of all six surfaces."))
+			if "Not Accessible" in statuses and not (self.equipment_surface_remarks or "").strip():
+				frappe.throw(_("Explain why any surface was not accessible."))
+		if submitting:
+			if self.equipment_condition_required and not self.equipment_condition_completed:
+				frappe.throw(_("Complete the equipment condition assessment before submitting."))
+			if (
+				self.equipment_condition_policy == "Mandatory"
+				and not self.equipment_condition_required
+				and not (self.equipment_condition_exception or "").strip()
+			):
+				frappe.throw(_("Enter an exception reason for skipping the equipment condition assessment."))
 
 	def validate_container_no(self):
 		"""A best pick movement order names its container only once the driver has picked it"""
@@ -72,6 +127,7 @@ class ContainerReception(Document):
 		if not self.clerk:
 			frappe.throw("Clerk is missing, Please select clerk to proceed..!")
 
+		self.validate_equipment_condition(submitting=True)
 		attach_gate_in(self)
 
 	def on_submit(self):
@@ -457,3 +513,60 @@ def get_destination_details(abbr_for_destination: str | None) -> dict:
 		"country_of_destination": get_country_of_destination(abbr_for_destination),
 		"place_of_destination": place_of_destination,
 	}
+
+
+@frappe.whitelist()
+def get_equipment_condition_default(company: str) -> dict:
+	"""Return only the reception policy for a company accessible to the operator."""
+	if not frappe.has_permission("Container Reception", "create"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.get_doc("Company", company).check_permission("read")
+	settings = get_icd_setting(company)
+	return {
+		"required": cint(settings.require_equipment_condition),
+		"criteria": settings.equipment_inspection_criteria,
+	}
+
+
+def validate_annotation(row):
+	"""Validate normalized geometry before it is used in diagrams or print."""
+
+	def valid_point(point):
+		return (
+			isinstance(point, list)
+			and len(point) == 2
+			and all(type(value) in (int, float) and 0 <= value <= 1 for value in point)
+		)
+
+	kind = row.annotation_type or "Point"
+	if kind == "Point":
+		points = [[row.position_x, row.position_y]]
+	else:
+		try:
+			points = json.loads(row.annotation_geometry or "[]")
+		except (TypeError, ValueError):
+			points = []
+		if kind not in ("Rectangle", "Ellipse", "Polygon"):
+			frappe.throw(_("Unknown annotation type."))
+		if not isinstance(points, list) or not 2 <= len(points) <= 100:
+			frappe.throw(_("Invalid annotation geometry."))
+		if kind in ("Rectangle", "Ellipse") and len(points) != 2:
+			frappe.throw(_("Rectangle or ellipse requires two corners."))
+		if kind == "Polygon" and len(points) < 3:
+			frappe.throw(_("Polygon requires at least three points."))
+	if not all(valid_point(point) for point in points):
+		frappe.throw(_("Annotation coordinates must be between zero and one."))
+	if kind in ("Rectangle", "Ellipse") and (points[0][0] == points[1][0] or points[0][1] == points[1][1]):
+		frappe.throw(_("Annotation area must have nonzero width and height."))
+	row.position_x, row.position_y = points[0]
+	row.annotation_type = kind
+	row.annotation_geometry = json.dumps(points, separators=(",", ":"))
+
+
+@frappe.whitelist()
+def get_equipment_view(size: str | None = None) -> dict:
+	from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_view
+
+	if not frappe.has_permission("Container Reception", "read"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return equipment_view(size)

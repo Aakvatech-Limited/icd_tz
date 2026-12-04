@@ -46,3 +46,28 @@ class TestContainerReception(IntegrationTestCase):
 		container_no = frappe.db.get_value("Container", {"container_reception": reception.name}, "name")
 		self.assertTrue(container_no)
 		self.assertEqual(frappe.db.get_value("Container", container_no, "weight"), "2500")
+
+	def test_mandatory_equipment_assessment_can_be_waived_with_reason(self):
+		settings = create_icd_tz_settings()
+		settings.require_equipment_condition = 1
+		settings.equipment_inspection_criteria = "Yard procedure EIR revision 2"
+		settings.save()
+		reception = create_container_reception()
+		self.assertTrue(reception.equipment_condition_required)
+		self.assertEqual(reception.equipment_inspection_criteria, settings.equipment_inspection_criteria)
+		with self.assertRaisesRegex(frappe.ValidationError, "Complete the equipment condition assessment"):
+			reception.validate_equipment_condition(submitting=True)
+
+		settings.require_equipment_condition = 0
+		settings.equipment_inspection_criteria = "Yard procedure EIR revision 3"
+		settings.save()
+		reception.reload()
+		reception.equipment_condition_required = 0
+		reception.save()
+		self.assertEqual(reception.equipment_condition_policy, "Mandatory")
+		self.assertEqual(reception.equipment_inspection_criteria, "Yard procedure EIR revision 2")
+		with self.assertRaisesRegex(frappe.ValidationError, "Enter an exception reason"):
+			reception.validate_equipment_condition(submitting=True)
+		reception.equipment_condition_exception = "Equipment check deferred by yard supervisor"
+		reception.submit()
+		self.assertEqual(reception.docstatus, 1)
