@@ -171,16 +171,14 @@ doc_events = {
 	},
 	"Purchase Order": {
 		"before_validate": "icd_tz.icd_tz.api.container_expense.before_validate",
-		"before_submit": "icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
+		"validate": "icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
 		"on_submit": "icd_tz.icd_tz.api.purchase_order.on_submit",
 		"on_cancel": "icd_tz.icd_tz.api.purchase_order.on_cancel",
 	},
 	"Purchase Invoice": {
 		"before_validate": "icd_tz.icd_tz.api.container_expense.before_validate",
-		"before_submit": [
-			"icd_tz.icd_tz.api.purchase_invoice.validate_no_zero_rate",
-			"icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
-		],
+		"validate": "icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
+		"before_submit": "icd_tz.icd_tz.api.purchase_invoice.validate_no_zero_rate",
 		"on_submit": "icd_tz.icd_tz.api.purchase_invoice.on_submit",
 		"on_cancel": "icd_tz.icd_tz.api.purchase_invoice.on_cancel",
 	},
