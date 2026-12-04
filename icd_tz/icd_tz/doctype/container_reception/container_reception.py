@@ -1,6 +1,9 @@
 # Copyright (c) 2024, elius mgani and contributors
 # For license information, please see license.txt
 
+import json
+import math
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -73,16 +76,22 @@ class ContainerReception(Document):
 		for row in self.get("equipment_defects", []):
 			if row.surface not in surfaces or not row.condition:
 				frappe.throw(_("Defect row {0}: select a surface and condition").format(row.idx))
-			if not (0 <= row.position_x <= 1 and 0 <= row.position_y <= 1):
-				frappe.throw(_("Defect row {0}: coordinates must be between zero and one").format(row.idx))
-		if self.equipment_defects or self.equipment_condition_completed:
-			for surface, field in surfaces.items():
-				# Preserve legacy classifications and references; add only missing states.
-				states = {row.state for row in self.get(field, [])}
-				for defect in self.equipment_defects:
-					if defect.surface == surface and defect.condition not in states:
-						self.append(field, {"state": defect.condition})
-						states.add(defect.condition)
+			validate_annotation(row)
+		self.equipment_defect_count = len(self.get("equipment_defects", []))
+		for surface, field in surfaces.items():
+			desired = {row.condition for row in self.equipment_defects if row.surface == surface}
+			for row in list(self.get(field, [])):
+				if row.equipment_generated and row.state not in desired and not row.reference:
+					self.remove(row)
+			states = {row.state for row in self.get(field, [])}
+			for state in sorted(desired - states):
+				self.append(field, {"state": state, "equipment_generated": 1})
+		if self.equipment_condition_completed:
+			statuses = [self.get(f"equipment_{field}_status") for field in surfaces.values()]
+			if any(status not in ("Inspected", "Not Accessible") for status in statuses):
+				frappe.throw(_("Record the assessment status of all six surfaces."))
+			if "Not Accessible" in statuses and not (self.equipment_surface_remarks or "").strip():
+				frappe.throw(_("Explain why any surface was not accessible."))
 		if submitting:
 			if self.equipment_condition_required and not self.equipment_condition_completed:
 				frappe.throw(_("Complete the equipment condition assessment before submitting."))
@@ -509,3 +518,42 @@ def get_equipment_condition_default(company):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	frappe.get_doc("Company", company).check_permission("read")
 	return cint(get_icd_setting(company).require_equipment_condition)
+
+
+def validate_annotation(row):
+	"""Validate normalized geometry before it is used in diagrams or print."""
+	def valid_point(point):
+		return (
+			isinstance(point, list)
+			and len(point) == 2
+			and all(
+				type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
+				for value in point
+			)
+		)
+
+	kind = row.annotation_type or "Point"
+	if kind == "Point":
+		points = [[row.position_x, row.position_y]]
+	else:
+		try:
+			points = json.loads(row.annotation_geometry or "[]")
+		except (TypeError, ValueError):
+			points = []
+		if kind not in ("Rectangle", "Ellipse", "Polygon"):
+			frappe.throw(_("Unknown annotation type."))
+		if not isinstance(points, list) or not 2 <= len(points) <= 100:
+			frappe.throw(_("Invalid annotation geometry."))
+		if kind in ("Rectangle", "Ellipse") and len(points) != 2:
+			frappe.throw(_("Rectangle or ellipse requires two corners."))
+		if kind == "Polygon" and len(points) < 3:
+			frappe.throw(_("Polygon requires at least three points."))
+	if not all(valid_point(point) for point in points):
+		frappe.throw(_("Annotation coordinates must be between zero and one."))
+	if kind in ("Rectangle", "Ellipse") and (
+		points[0][0] == points[1][0] or points[0][1] == points[1][1]
+	):
+		frappe.throw(_("Annotation area must have nonzero width and height."))
+	row.position_x, row.position_y = points[0]
+	row.annotation_type = kind
+	row.annotation_geometry = json.dumps(points, separators=(",", ":"))
