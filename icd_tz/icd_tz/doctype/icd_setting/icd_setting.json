@@ -87,11 +87,9 @@
   "enable_tanesw_inspection_alerts",
   "column_break_tanesw_checks",
   "enable_tanesw_reception_date_check",
-  "enable_tanesw_port_charge_check",
   "allow_best_pick_without_manifest",
   "tanesw_values_section",
   "tanesw_container_tracking_days",
-  "tanesw_port_charge_check_mode",
   "column_break_tanesw_values",
   "tanesw_delivery_place_code",
   "tanesw_reception_date_mode",
@@ -528,12 +526,6 @@
   },
   {
    "default": "0",
-   "fieldname": "enable_tanesw_port_charge_check",
-   "fieldtype": "Check",
-   "label": "Enable Port Charge Check"
-  },
-  {
-   "default": "0",
    "fieldname": "allow_best_pick_without_manifest",
    "fieldtype": "Check",
    "label": "Allow Best Pick Without Manifest"
@@ -565,14 +557,6 @@
   {
    "fieldname": "column_break_tanesw_values",
    "fieldtype": "Column Break"
-  },
-  {
-   "default": "Warn",
-   "depends_on": "enable_tanesw_port_charge_check",
-   "fieldname": "tanesw_port_charge_check_mode",
-   "fieldtype": "Select",
-   "label": "Port Charge Check Mode",
-   "options": "Warn\nBlock"
   },
   {
    "default": "Off",
@@ -623,7 +607,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-03 19:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
