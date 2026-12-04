@@ -12,6 +12,8 @@
   "column_break_details",
   "position_x",
   "position_y",
+  "annotation_type",
+  "annotation_geometry",
   "evidence_section",
   "photograph",
   "remarks",
@@ -101,6 +103,20 @@
    "fieldtype": "Float",
    "label": "Depth (mm)",
    "non_negative": 1
+  },
+  {
+   "fieldname": "annotation_type",
+   "fieldtype": "Select",
+   "label": "Annotation Type",
+   "options": "Point\nRectangle\nEllipse\nPolygon",
+   "default": "Point"
+  },
+  {
+   "fieldname": "annotation_geometry",
+   "fieldtype": "Code",
+   "label": "Geometry",
+   "options": "JSON",
+   "description": "Normalized array of [x,y] points; rectangle/ellipse use opposite corners."
   }
  ],
  "permissions": [],
