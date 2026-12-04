@@ -187,6 +187,16 @@ function render_reception_condition(frm) {
   const wrapper = frm.fields_dict.equipment_condition_diagram.$wrapper.empty();
   const editable = frm.doc.docstatus === 0 && frm.perm?.[0]?.write;
   const ns = "http://www.w3.org/2000/svg";
+  const toolbar = $("<div>").appendTo(wrapper);
+  const mode = $("<select class=\"form-control input-xs\">").appendTo(toolbar);
+  for (const kind of ["Point", "Rectangle", "Ellipse", "Polygon", "Move"]) $("<option>").val(kind).text(__(kind)).appendTo(mode);
+  let pending = [];
+  let pendingSurface = null;
+  let moving = null;
+  const finish = $("<button type=\"button\" class=\"btn btn-default btn-xs\">").text(__("Finish polygon")).appendTo(toolbar);
+  $("<button type=\"button\" class=\"btn btn-default btn-xs\">").text(__("Reset selection")).appendTo(toolbar).on("click", () => render_reception_condition(frm));
+  mode.on("change", () => { pending = []; pendingSurface = null; moving = null; });
+  if (!editable) toolbar.hide();
   const grid = $("<div>").css({
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
@@ -209,7 +219,7 @@ function render_reception_condition(frm) {
     }
     const end = ["Front", "Rear"].includes(surface);
     const left = end ? 110 : 10;
-    const width = end ? 80 : 280;
+    const width = end ? 80 : (/40|45/.test(frm.doc.size || "") ? 280 : 220);
     shape("rect", {x:left,y:10,width,height:100,fill:"#dce5ed",stroke:"#64748b"});
     for (let x=left+10; x<left+width; x+=12) {
       shape("line",{x1:x,y1:14,x2:x,y2:106,stroke:"#94a3b8"});
@@ -218,7 +228,36 @@ function render_reception_condition(frm) {
       if (row.surface !== surface) continue;
       const cx = left + row.position_x * width;
       const cy = 10 + row.position_y * 100;
-      shape("circle",{cx,cy,r:9,fill:"#b91c1c",stroke:"white"});
+      let points;
+      try { points = JSON.parse(row.annotation_geometry || "[]"); } catch { points = []; }
+      const xy = ([x,y]) => [left+x*width,10+y*100];
+      const color = row.severity === "Critical" ? "#b91c1c" : "#b45309";
+      let marker;
+      if (points.length >= 2 && ["Rectangle","Ellipse"].includes(row.annotation_type)) {
+        const [a,z] = points.map(xy);
+        const w=Math.abs(z[0]-a[0]), h=Math.abs(z[1]-a[1]);
+        const x=Math.min(a[0],z[0]), y=Math.min(a[1],z[1]);
+        marker = row.annotation_type === "Rectangle"
+          ? shape("rect",{x,y,width:w,height:h,fill:color,"fill-opacity":0.2,stroke:color})
+          : shape("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill:color,"fill-opacity":0.2,stroke:color});
+      } else if (row.annotation_type === "Polygon" && points.length >= 3) {
+        marker = shape("polygon",{points:points.map(p=>xy(p).join(",")).join(" "),fill:color,"fill-opacity":0.2,stroke:color});
+      }
+      const dot = shape("circle",{cx,cy,r:9,fill:color,stroke:"white"});
+      for (const target of [marker,dot].filter(Boolean)) target.addEventListener("click", (event) => {
+        if (!editable) return;
+        event.stopPropagation();
+        if (mode.val() === "Move") { moving = row; return; }
+        frappe.prompt([
+          {fieldname:"condition",fieldtype:"Link",options:"Container State",label:__("Condition"),default:row.condition,reqd:1},
+          {fieldname:"severity",fieldtype:"Select",options:"\nMinor\nMajor\nCritical",label:__("Severity"),default:row.severity},
+          {fieldname:"remarks",fieldtype:"Small Text",label:__("Remarks"),default:row.remarks},
+        ], async values => {
+          await frappe.model.set_value(row.doctype,row.name,values);
+          frm.refresh_field("equipment_defects");
+          render_reception_condition(frm);
+        }, __("Edit Equipment Defect"), __("Update"));
+      });
       const label=shape("text",{x:cx,y:cy+3,fill:"white","font-size":9,"text-anchor":"middle","pointer-events":"none"});
       label.textContent=row.idx;
     }
@@ -231,18 +270,51 @@ function render_reception_condition(frm) {
       const x=(pos.x-left)/width;
       const y=(pos.y-10)/100;
       if (x<0 || x>1 || y<0 || y>1) return;
-      frappe.prompt([
-        {fieldname:"condition",fieldtype:"Link",options:"Container State",label:__("Condition"),reqd:1},
-        {fieldname:"severity",fieldtype:"Select",options:"\nMinor\nMajor\nCritical",label:__("Severity")},
-        {fieldname:"remarks",fieldtype:"Small Text",label:__("Remarks")},
-      ], (values) => {
-        frm.add_child("equipment_defects", {...values,surface,position_x:x,position_y:y});
-        frm.refresh_field("equipment_defects");
-        frm.set_value("equipment_condition_completed",0);
-        render_reception_condition(frm);
-      }, __("Record Equipment Defect"), __("Add"));
+      if (mode.val() === "Move") {
+        if (!moving || moving.surface !== surface) return;
+        const row=moving;
+        let points;
+        try { points=JSON.parse(row.annotation_geometry || "[]"); } catch { points=[]; }
+        if (!points.length) points=[[row.position_x,row.position_y]];
+        const dx=x-row.position_x,dy=y-row.position_y;
+        points=points.map(([px,py])=>[px+dx,py+dy]);
+        if (points.some(([px,py])=>px<0||px>1||py<0||py>1)) {
+          frappe.msgprint(__("The annotation must remain inside the surface."));
+          return;
+        }
+        frappe.model.set_value(row.doctype,row.name,{position_x:x,position_y:y,annotation_geometry:JSON.stringify(points)}).then(()=>{
+          frm.set_value("equipment_condition_completed",0);
+          render_reception_condition(frm);
+        });
+        return;
+      }
+      if (pendingSurface !== surface) pending=[];
+      pendingSurface=surface;
+      pending.push([x,y]);
+      shape("circle",{cx:pos.x,cy:pos.y,r:4,fill:"#2563eb"});
+      const kind=mode.val();
+      if (kind === "Point" || (["Rectangle","Ellipse"].includes(kind) && pending.length===2)) {
+        add_defect(surface,kind,pending.slice());
+      }
     });
   }
+  finish.on("click", () => {
+    if (mode.val() === "Polygon" && pending.length >= 3) add_defect(pendingSurface,"Polygon",pending.slice());
+  });
+  function add_defect(surface,kind,points) {
+    pending=[]; pendingSurface=null;
+    frappe.prompt([
+      {fieldname:"condition",fieldtype:"Link",options:"Container State",label:__("Condition"),reqd:1},
+      {fieldname:"severity",fieldtype:"Select",options:"\nMinor\nMajor\nCritical",label:__("Severity")},
+      {fieldname:"remarks",fieldtype:"Small Text",label:__("Remarks")},
+    ], values => {
+      frm.add_child("equipment_defects",{...values,surface,position_x:points[0][0],position_y:points[0][1],annotation_type:kind,annotation_geometry:JSON.stringify(points)});
+      frm.refresh_field("equipment_defects");
+      frm.set_value("equipment_condition_completed",0);
+      render_reception_condition(frm);
+    }, __("Record Equipment Defect"), __("Add"));
+  }
+
 }
 
 frappe.ui.form.on("Container Reception", {
@@ -273,4 +345,6 @@ frappe.ui.form.on("Container Reception Defect", {
   position_x(frm) { render_reception_condition(frm); },
   position_y(frm) { render_reception_condition(frm); },
   condition(frm) { render_reception_condition(frm); },
+  annotation_geometry(frm) { render_reception_condition(frm); },
+  annotation_type(frm) { render_reception_condition(frm); },
 });
