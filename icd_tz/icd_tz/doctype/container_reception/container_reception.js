@@ -183,7 +183,10 @@ async function reception_condition_default(frm) {
   });
 }
 
-function render_reception_condition(frm) {
+async function render_reception_condition(frm) {
+  if (!frm.equipment_scene_catalog) {
+    frm.equipment_scene_catalog = (await frappe.call("icd_tz.icd_tz.doctype.container_reception.container_reception.get_equipment_scene_catalog")).message;
+  }
   const wrapper = frm.fields_dict.equipment_condition_diagram.$wrapper.empty();
   const editable = frm.doc.docstatus === 0 && frm.perm?.[0]?.write;
   const ns = "http://www.w3.org/2000/svg";
@@ -207,7 +210,7 @@ function render_reception_condition(frm) {
     const panel = $("<div>").css({border: "1px solid var(--border-color)", padding: "8px"}).appendTo(grid);
     $("<strong>").text(__(surface)).appendTo(panel);
     const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 300 120");
+    svg.setAttribute("viewBox", "0 0 320 190");
     svg.setAttribute("width", "100%");
     svg.style.cursor = editable ? "crosshair" : "default";
     panel.append(svg);
@@ -217,32 +220,37 @@ function render_reception_condition(frm) {
       svg.appendChild(node);
       return node;
     }
-    const end = ["Front", "Rear"].includes(surface);
-    const left = end ? 110 : 10;
-    const width = end ? 80 : (/40|45/.test(frm.doc.size || "") ? 280 : 220);
-    shape("rect", {x:left,y:10,width,height:100,fill:"#dce5ed",stroke:"#64748b"});
-    for (let x=left+10; x<left+width; x+=12) {
-      shape("line",{x1:x,y1:14,x2:x,y2:106,stroke:"#94a3b8"});
+    const scene = frm.equipment_scene_catalog[/40|45/.test(frm.doc.size || "") ? "40" : "20"][surface];
+    const {origin, u, v, depth} = scene;
+    const xy = ([x,y]) => origin.map((n,i) => n + x*u[i] + y*v[i]);
+    const corners = [[0,0],[1,0],[1,1],[0,1]].map(xy);
+    const [a,b,c,d] = corners;
+    const shifted = p => p.map((n,i) => n+depth[i]);
+    const poly = (points,fill,stroke="#475569",opacity=1) => shape("polygon",{
+      points:points.map(p=>p.join(",")).join(" "),fill,stroke,"fill-opacity":opacity,"stroke-width":1.5,
+    });
+    const edge = depth[0]<0 ? [a,d] : [b,c];
+    const top = depth[1]>0 ? [d,c] : [a,b];
+    poly([...top,shifted(top[1]),shifted(top[0])],"#aab9c8");
+    poly([...edge,shifted(edge[1]),shifted(edge[0])],"#8295a7");
+    poly(corners,"#dce5ed");
+    for(let i=1;i<13;i++){
+      shape("polyline",{points:[xy([i/13,.05]),xy([i/13,.95])].map(p=>p.join(",")).join(" "),stroke:"#9aaabc",fill:"none"});
     }
     for (const row of frm.doc.equipment_defects || []) {
       if (row.surface !== surface) continue;
-      const cx = left + row.position_x * width;
-      const cy = 10 + row.position_y * 100;
       let points;
       try { points = JSON.parse(row.annotation_geometry || "[]"); } catch { points = []; }
-      const xy = ([x,y]) => [left+x*width,10+y*100];
-      const color = row.severity === "Critical" ? "#b91c1c" : "#b45309";
-      let marker;
-      if (points.length >= 2 && ["Rectangle","Ellipse"].includes(row.annotation_type)) {
-        const [a,z] = points.map(xy);
-        const w=Math.abs(z[0]-a[0]), h=Math.abs(z[1]-a[1]);
-        const x=Math.min(a[0],z[0]), y=Math.min(a[1],z[1]);
-        marker = row.annotation_type === "Rectangle"
-          ? shape("rect",{x,y,width:w,height:h,fill:color,"fill-opacity":0.2,stroke:color})
-          : shape("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill:color,"fill-opacity":0.2,stroke:color});
-      } else if (row.annotation_type === "Polygon" && points.length >= 3) {
-        marker = shape("polygon",{points:points.map(p=>xy(p).join(",")).join(" "),fill:color,"fill-opacity":0.2,stroke:color});
-      }
+      if (!Array.isArray(points) || !points.length) points=[[row.position_x,row.position_y]];
+      const [cx,cy] = xy(points[0]);
+      const color = {Minor:"#b7791f",Major:"#c45d16",Critical:"#b91c1c"}[row.severity] || "#475569";
+      let outline = [];
+      if (points.length===2 && ["Rectangle","Ellipse"].includes(row.annotation_type)) {
+        const [[a,b],[c,d]]=points;
+        outline=row.annotation_type==="Rectangle" ? [[a,b],[c,b],[c,d],[a,d]] :
+          Array.from({length:32},(_,i)=>[(a+c)/2+(c-a)/2*Math.cos(i*Math.PI/16),(b+d)/2+(d-b)/2*Math.sin(i*Math.PI/16)]);
+      } else if (row.annotation_type==="Polygon") outline=points;
+      const marker = outline.length ? poly(outline.map(xy),color,color,.2) : null;
       const dot = shape("circle",{cx,cy,r:9,fill:color,stroke:"white"});
       for (const target of [marker,dot].filter(Boolean)) target.addEventListener("click", (event) => {
         if (!editable) return;
@@ -267,8 +275,10 @@ function render_reception_condition(frm) {
       point.x=event.clientX;
       point.y=event.clientY;
       const pos=point.matrixTransform(svg.getScreenCTM().inverse());
-      const x=(pos.x-left)/width;
-      const y=(pos.y-10)/100;
+      const dx0=pos.x-origin[0], dy0=pos.y-origin[1];
+      const det=u[0]*v[1]-u[1]*v[0];
+      const x=(dx0*v[1]-dy0*v[0])/det;
+      const y=(u[0]*dy0-u[1]*dx0)/det;
       if (x<0 || x>1 || y<0 || y>1) return;
       if (mode.val() === "Move") {
         if (!moving || moving.surface !== surface) return;
@@ -327,6 +337,7 @@ frappe.ui.form.on("Container Reception", {
       await reception_condition_default(frm);
     }
   },
+  size(frm) { render_reception_condition(frm); },
   refresh(frm) {
     render_reception_condition(frm);
   },
