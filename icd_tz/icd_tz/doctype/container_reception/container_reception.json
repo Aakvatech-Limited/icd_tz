@@ -58,7 +58,18 @@
   "abbr_for_destination",
   "place_of_destination",
   "country_of_destination",
-  "section_break_fvbx",
+  "equipment_condition_tab",
+  "equipment_condition_controls",
+  "equipment_condition_required",
+  "equipment_condition_completed",
+  "equipment_condition_column",
+  "equipment_condition_exception",
+  "equipment_condition_policy",
+  "equipment_condition_visual_section",
+  "equipment_condition_diagram",
+  "equipment_defects_section",
+  "equipment_defects",
+  "equipment_condition_legacy",
   "top",
   "bottom",
   "column_break_iath",
@@ -195,11 +206,6 @@
   {
    "fieldname": "column_break_twjr",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "section_break_fvbx",
-   "fieldtype": "Section Break",
-   "label": "Container Condition"
   },
   {
    "fieldname": "movement_order",
@@ -557,6 +563,76 @@
    "fieldtype": "Button",
    "label": "Update Ship D/C Date",
    "permlevel": 1
+  },
+  {
+   "fieldname": "equipment_condition_tab",
+   "fieldtype": "Tab Break",
+   "label": "Equipment Condition"
+  },
+  {
+   "fieldname": "equipment_condition_controls",
+   "fieldtype": "Section Break",
+   "label": "Assessment"
+  },
+  {
+   "fieldname": "equipment_condition_required",
+   "fieldtype": "Check",
+   "label": "Equipment Condition Assessment Required",
+   "default": "0",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "equipment_condition_completed",
+   "fieldtype": "Check",
+   "label": "Equipment Condition Assessment Completed",
+   "default": "0",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "equipment_condition_column",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "equipment_condition_exception",
+   "fieldtype": "Small Text",
+   "label": "Exception Reason"
+  },
+  {
+   "fieldname": "equipment_condition_policy",
+   "fieldtype": "Select",
+   "label": "Default Policy",
+   "options": "\nOptional\nMandatory",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "equipment_condition_visual_section",
+   "fieldtype": "Section Break",
+   "label": "Visual Damage Assessment"
+  },
+  {
+   "fieldname": "equipment_condition_diagram",
+   "fieldtype": "HTML",
+   "label": "Container Diagram"
+  },
+  {
+   "fieldname": "equipment_defects_section",
+   "fieldtype": "Section Break",
+   "label": "Recorded Defects"
+  },
+  {
+   "fieldname": "equipment_defects",
+   "fieldtype": "Table",
+   "label": "Defects",
+   "options": "Container Reception Defect"
+  },
+  {
+   "fieldname": "equipment_condition_legacy",
+   "fieldtype": "Section Break",
+   "label": "Existing Condition Classifications",
+   "collapsible": 1
   }
  ],
  "index_web_pages_for_search": 1,
