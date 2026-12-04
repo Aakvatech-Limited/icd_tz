@@ -555,3 +555,12 @@ def validate_annotation(row):
 	row.position_x, row.position_y = points[0]
 	row.annotation_type = kind
 	row.annotation_geometry = json.dumps(points, separators=(",", ":"))
+
+
+@frappe.whitelist()
+def get_equipment_scene_catalog():
+	from icd_tz.icd_tz.doctype.container_reception.equipment_scene import equipment_scene_catalog
+
+	if not frappe.has_permission("Container Reception", "read"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return equipment_scene_catalog()
