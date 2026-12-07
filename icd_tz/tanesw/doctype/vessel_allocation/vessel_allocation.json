@@ -14,6 +14,10 @@
   "delivery_place_code",
   "last_event",
   "send_alerts",
+  "manifest_section",
+  "manifest",
+  "column_break_manifest",
+  "manifest_message",
   "counts_section",
   "bl_count",
   "container_count",
@@ -96,6 +100,28 @@
    "read_only": 1
   },
   {
+   "fieldname": "manifest_section",
+   "fieldtype": "Section Break",
+   "label": "Manifest"
+  },
+  {
+   "fieldname": "manifest",
+   "fieldtype": "Link",
+   "label": "Manifest",
+   "options": "Manifest",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_manifest",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "manifest_message",
+   "fieldtype": "Small Text",
+   "label": "Manifest Message",
+   "read_only": 1
+  },
+  {
    "fieldname": "counts_section",
    "fieldtype": "Section Break",
    "label": "Our Cargo"
@@ -175,7 +201,7 @@
  ],
  "in_create": 1,
  "links": [],
- "modified": "2026-12-03 10:00:00.000000",
+ "modified": "2026-12-07 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
  "name": "Vessel Allocation",
