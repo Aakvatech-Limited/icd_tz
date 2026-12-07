@@ -4,9 +4,10 @@
 from datetime import datetime
 
 import frappe
+from frappe import _
 from frappe.core.doctype.file.utils import delete_file
 from frappe.model.document import Document
-from frappe.utils import escape_html
+from frappe.utils import escape_html, get_link_to_form
 from openpyxl import load_workbook
 
 from icd_tz.icd_tz.api.accounting_dimensions import (
@@ -34,6 +35,12 @@ def get_sheet(workbook, seq_no):
 
 
 class Manifest(Document):
+	def before_insert(self):
+		if not self.company:
+			self.company = frappe.defaults.get_user_default("Company")
+
+		self.validate_unique_mrn()
+
 	def before_save(self):
 		if not self.manifest and self.is_new():
 			frappe.throw("Please attach the manifest file before saving.")
@@ -50,6 +57,32 @@ class Manifest(Document):
 	def before_submit(self):
 		if not self.port:
 			frappe.throw("Please fill the <b>Port</b> before submitting.")
+
+		self.validate_unique_mrn()
+
+	def validate_unique_mrn(self):
+		"""One Draft or submitted Manifest per MRN in a company; a cancelled one does not count
+
+		Duplicates made before this check are left as they are: they only stop at submit.
+		"""
+
+		if not self.mrn:
+			return
+
+		filters = {"company": self.company, "mrn": self.mrn, "docstatus": ("<", 2)}
+		if self.name:
+			filters["name"] = ("!=", self.name)
+
+		duplicate = frappe.db.get_value("Manifest", filters, "name")
+		if duplicate:
+			frappe.throw(
+				_(
+					"Manifest {0} already has MRN {1} for company {2}. Open it instead of adding another."
+				).format(
+					get_link_to_form("Manifest", duplicate), frappe.bold(self.mrn), frappe.bold(self.company)
+				),
+				title=_("Duplicate MRN"),
+			)
 
 	def on_submit(self):
 		from icd_tz.tanesw.manifest_sync import enqueue_mrn_updates
