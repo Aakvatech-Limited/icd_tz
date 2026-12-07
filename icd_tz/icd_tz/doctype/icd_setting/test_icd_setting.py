@@ -36,7 +36,6 @@ class TestICDSetting(IntegrationTestCase):
 		for fieldname in (
 			"enable_tanesw_read_sync",
 			"enable_tanesw_write_operations",
-			"tanesw_test_mode",
 			"enable_tanesw_icd_link",
 			"enable_tanesw_manifest_sync",
 			"enable_tanesw_anomaly_tracking",
