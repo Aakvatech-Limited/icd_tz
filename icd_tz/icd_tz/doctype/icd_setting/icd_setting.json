@@ -75,10 +75,12 @@
   "enable_tanesw_read_sync",
   "enable_tanesw_write_operations",
   "enable_tanesw_icd_link",
+  "enable_tanesw_reception_date_check",
   "column_break_tanesw_switches",
   "enable_tanesw_manifest_sync",
+  "enable_tanesw_auto_create_manifest",
+  "enable_tanesw_auto_submit_manifest",
   "enable_tanesw_anomaly_tracking",
-  "enable_tanesw_reception_date_check",
   "column_break_tanesw_checks",
   "enable_tanesw_allocation_alerts",
   "enable_tanesw_stripping_alerts",
@@ -468,6 +470,19 @@
   },
   {
    "default": "0",
+   "fieldname": "enable_tanesw_auto_create_manifest",
+   "fieldtype": "Check",
+   "label": "Auto Create Manifest"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_tanesw_auto_create_manifest",
+   "fieldname": "enable_tanesw_auto_submit_manifest",
+   "fieldtype": "Check",
+   "label": "Auto Submit Manifest"
+  },
+  {
+   "default": "0",
    "fieldname": "enable_tanesw_anomaly_tracking",
    "fieldtype": "Check",
    "label": "Enable Anomaly Tracking"
@@ -562,7 +577,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 10:56:57.593276",
+ "modified": "2026-12-07 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
