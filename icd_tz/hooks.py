@@ -271,6 +271,10 @@ scheduler_events = {
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
 		],
+		# Manifests of Vessel Allocations TANeSW had no Excel for yet, 30 past every second hour
+		"30 */2 * * *": [
+			"icd_tz.tanesw.auto_manifest.enqueue_manifest_creations",
+		],
 		# manifest updates from TANeSW reallocations and transfers still open after an outage or failure
 		"50 1-23/2 * * *": [
 			"icd_tz.tanesw.manifest_sync.enqueue_manifest_updates",
