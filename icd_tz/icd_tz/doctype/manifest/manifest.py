@@ -1,13 +1,14 @@
 # Copyright (c) 2024, elius mgani and contributors
 # For license information, please see license.txt
 
+import re
 from datetime import datetime
 
 import frappe
 from frappe import _
 from frappe.core.doctype.file.utils import delete_file
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_link_to_form
+from frappe.utils import cstr, escape_html, get_link_to_form, validate_phone_number
 from openpyxl import load_workbook
 
 from icd_tz.icd_tz.api.accounting_dimensions import (
@@ -20,6 +21,16 @@ from icd_tz.icd_tz.api.utils import get_icd_setting
 
 # the TANeSW Status a manifest row takes, in the order the dashboard shows them
 TANESW_STATUSES = ("Added", "Transferred In", "Removed", "Diverted", "Transferred Out")
+
+# what a Frappe Phone field refuses, such as the "TEL:" TANeSW puts before a number
+NOT_PHONE_CHARACTERS = re.compile(r"[^0-9 +_\-,.*#()]")
+
+
+def get_clean_phone(value) -> str | None:
+	"""The number without the characters a Phone field refuses; None when no valid number is left"""
+
+	phone = NOT_PHONE_CHARACTERS.sub("", cstr(value)).strip()
+	return phone if validate_phone_number(phone) else None
 
 
 def get_sheet(workbook, seq_no):
@@ -357,7 +368,7 @@ class Manifest(Document):
 				{
 					"doctype": "Consignee",
 					"consignee_name": row.consignee_name,
-					"consignee_tel": row.consignee_tel,
+					"consignee_tel": get_clean_phone(row.consignee_tel),
 					"consignee_tin": row.consignee_tin,
 					"consignee_address": row.consignee_address,
 				}
