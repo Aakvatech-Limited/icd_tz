@@ -1,8 +1,15 @@
 <template>
   <div class="mx-auto max-w-7xl p-4">
     <div
-      class="overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm"
+      class="relative overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm"
+      :aria-busy="view.loading"
     >
+      <div
+        v-if="view.loading"
+        class="absolute inset-0 z-10 flex cursor-wait items-center justify-center bg-white/60"
+      >
+        <LoadingIndicator class="h-6 w-6 text-gray-600" />
+      </div>
       <div
         class="flex items-center justify-between gap-4 border-b border-gray-200 px-4 py-3"
       >
@@ -104,6 +111,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
+import { LoadingIndicator } from "frappe-ui";
 
 import ExpenseFilters from "@/components/ExpenseFilters.vue";
 import ExpenseSummary from "@/components/ExpenseSummary.vue";
@@ -144,7 +152,8 @@ const canCreate = computed(() =>
     manifest.value &&
       supplier.value &&
       billableRows.value.length &&
-      !draftOrders.value.length
+      !draftOrders.value.length &&
+      !view.loading
   )
 );
 
@@ -155,7 +164,8 @@ onMounted(() => {
 });
 
 function reload() {
-  if (!manifest.value) {
+  // the page is frozen until a refresh ends, so a second click cannot start another
+  if (!manifest.value || view.loading) {
     return;
   }
 
