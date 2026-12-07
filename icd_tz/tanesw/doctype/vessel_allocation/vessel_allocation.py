@@ -2,11 +2,17 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import cint
 
+from icd_tz.tanesw.auto_manifest import enqueue_manifest_creation, is_auto_create_on
+
 
 class VesselAllocation(Document):
 	def validate(self):
 		self.available_count = max(cint(self.landed_count) - cint(self.declared_count), 0)
 		self.send_alerts = is_allocation_alerts_on(self.company)
+
+	def after_insert(self):
+		if is_auto_create_on(self.company):
+			enqueue_manifest_creation(self.name)
 
 
 def is_allocation_alerts_on(company: str) -> int:
