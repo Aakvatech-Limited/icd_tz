@@ -79,12 +79,11 @@
   "enable_tanesw_icd_link",
   "enable_tanesw_manifest_sync",
   "enable_tanesw_anomaly_tracking",
+  "column_break_tanesw_checks",
+  "enable_tanesw_reception_date_check",
   "enable_tanesw_allocation_alerts",
   "enable_tanesw_stripping_alerts",
   "enable_tanesw_inspection_alerts",
-  "column_break_tanesw_checks",
-  "enable_tanesw_reception_date_check",
-  "allow_best_pick_without_manifest",
   "tanesw_values_section",
   "tanesw_container_tracking_days",
   "column_break_tanesw_values",
@@ -490,26 +489,21 @@
   },
   {
    "default": "0",
-   "depends_on": "enable_tanesw_read_sync",
    "fieldname": "enable_tanesw_allocation_alerts",
    "fieldtype": "Check",
    "label": "Enable Allocation Alerts"
   },
   {
    "default": "0",
-   "depends_on": "enable_tanesw_read_sync",
    "fieldname": "enable_tanesw_stripping_alerts",
    "fieldtype": "Check",
-   "label": "Enable Stripping Alerts",
-   "description": "Alert the TANeSW User role when TANeSW schedules cargo for stripping at our ICD"
+   "label": "Enable Stripping Alerts"
   },
   {
    "default": "0",
-   "depends_on": "enable_tanesw_read_sync",
    "fieldname": "enable_tanesw_inspection_alerts",
    "fieldtype": "Check",
-   "label": "Enable Inspection Booking Alerts",
-   "description": "Alert the TANeSW User role when an agent books a joint inspection at our ICD on TANeSW"
+   "label": "Enable Inspection Booking Alerts"
   },
   {
    "fieldname": "column_break_tanesw_checks",
@@ -520,12 +514,6 @@
    "fieldname": "enable_tanesw_reception_date_check",
    "fieldtype": "Check",
    "label": "Enable Reception Date Check"
-  },
-  {
-   "default": "0",
-   "fieldname": "allow_best_pick_without_manifest",
-   "fieldtype": "Check",
-   "label": "Allow Best Pick Without Manifest"
   },
   {
    "fieldname": "tanesw_values_section",
@@ -585,7 +573,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-07 10:39:58.047042",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
