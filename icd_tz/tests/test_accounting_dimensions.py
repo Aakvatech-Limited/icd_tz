@@ -477,7 +477,8 @@ def make_manifest():
 		{
 			"manifest": "/private/files/_test_icd_manifest.xlsx",
 			"company": get_company(),
-			"mrn": "_TEST-MRN-001",
+			# each test Manifest its own MRN: a Manifest MRN is unique per company
+			"mrn": f"_TEST-MRN-DIM-{frappe.generate_hash(length=8)}",
 			"vessel_name": "_Test Vessel",
 			"voyage_no": "V-001",
 			"arrival_date": "2026-09-01",

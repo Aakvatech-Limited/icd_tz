@@ -1,8 +1,12 @@
 # Copyright (c) 2024, elius mgani and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
+
+from icd_tz.tests.utils import get_test_company
 
 test_ignore = ["Company", "Cost Center"]
 
@@ -37,3 +41,70 @@ class TestManifestDashboard(FrappeTestCase):
 		)
 
 		self.assertEqual(manifest.get_dashboard_data()["total_lcl"], 1)
+
+
+class TestUniqueMRN(FrappeTestCase):
+	"""One Draft or submitted Manifest per MRN in a company"""
+
+	MRN = "_TEST-MRN-UNIQUE"
+
+	def setUp(self):
+		self.company = get_test_company()
+		frappe.db.delete("Manifest", {"mrn": ("like", f"{self.MRN}%")})
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def new_manifest(self, mrn: str | None = None, company: str | None = None):
+		return frappe.get_doc(
+			{
+				"doctype": "Manifest",
+				"company": company or self.company,
+				"mrn": mrn or self.MRN,
+				"manifest": "/private/files/_test_unique_mrn.xlsx",
+				"port": "TEAGTL",
+			}
+		)
+
+	def test_a_second_manifest_of_the_mrn_is_refused(self):
+		first = self.new_manifest().insert(ignore_permissions=True)
+
+		with self.assertRaisesRegex(frappe.ValidationError, first.name):
+			self.new_manifest().insert(ignore_permissions=True)
+
+	def test_a_duplicate_draft_made_before_the_check_cannot_be_submitted(self):
+		first = self.new_manifest().insert(ignore_permissions=True)
+		duplicate = self.new_manifest()
+		duplicate.name = f"{self.MRN}-OLD"
+		duplicate.db_insert()
+
+		with self.assertRaisesRegex(frappe.ValidationError, first.name):
+			duplicate.submit()
+
+	def test_a_cancelled_manifest_does_not_block(self):
+		first = self.new_manifest().insert(ignore_permissions=True)
+		first.db_set("docstatus", 2)
+
+		self.new_manifest().insert(ignore_permissions=True)
+
+	def test_the_same_mrn_in_another_company_is_allowed(self):
+		self.new_manifest().insert(ignore_permissions=True)
+
+		self.new_manifest(company="_Test Other ICD Company").validate_unique_mrn()
+
+	def test_a_manifest_without_mrn_is_not_checked(self):
+		self.new_manifest().insert(ignore_permissions=True)
+		manifest = self.new_manifest()
+		manifest.mrn = None
+
+		manifest.validate_unique_mrn()
+
+	def test_the_company_is_set_before_the_check(self):
+		first = self.new_manifest().insert(ignore_permissions=True)
+		manifest = self.new_manifest()
+		manifest.company = None
+
+		with patch.object(frappe.defaults, "get_user_default", return_value=self.company):
+			self.assertRaisesRegex(
+				frappe.ValidationError, first.name, manifest.insert, ignore_permissions=True
+			)
