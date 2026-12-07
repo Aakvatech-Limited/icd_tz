@@ -6,8 +6,8 @@ from frappe.utils import cint, get_link_to_form, nowdate
 
 # Containers on these statuses are leaving or have left the ICD
 DELIVERED_CONTAINER_STATUSES = ["At Gate Confirmation", "Delivered"]
-# ICD Container statuses of a box TANeSW took off our allocation or diverted before it reached us
-MOVED_STATUSES = ("Removed", "Diverted")
+# ICD Container statuses of a box TANeSW took off our allocation, diverted or transferred to another ICD
+MOVED_STATUSES = ("Removed", "Diverted", "Transferred")
 
 # First character of an ISO 6346 size code is its length in feet. Letters are lengths
 # too: reading digits alone takes the height code instead, so M2G1, a 48ft box, reads
