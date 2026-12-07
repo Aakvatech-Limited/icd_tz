@@ -113,7 +113,7 @@ def get_manifest_header(manifest: str, company: str | None = None) -> dict:
 	"""
 
 	header = frappe.db.get_value(
-		"Manifest", manifest, ["name", "port", "company", "vessel_name", "docstatus"], as_dict=True
+		"Manifest", manifest, ["name", "port", "company", "vessel_name", "docstatus", "mrn"], as_dict=True
 	)
 	if not header:
 		frappe.throw(_("Manifest {0} not found").format(manifest))
@@ -309,7 +309,7 @@ def price_expense_rows(rows: list, buying_price_list: str) -> list:
 
 
 def get_manifest_containers(manifest: str) -> list:
-	"""A box TANeSW took off or diverted never reached the port charges"""
+	"""A box TANeSW took off, diverted or transferred never reaches the port charges"""
 
 	return frappe.get_all(
 		"ICD Container",
@@ -533,11 +533,17 @@ def has_unstamped_storage_days(icd_container: str, stamp_field: str) -> bool:
 def get_expense_view(manifest: str, buying_price_list: str | None = None, company: str | None = None) -> dict:
 	"""Everything the port expense page shows for one manifest"""
 
+	# imported here: both TANeSW modules import this one
+	from icd_tz.tanesw.api.container import enqueue_vessel_tracking
+	from icd_tz.tanesw.manifest_sync import get_unmarked_moves
+
 	frappe.has_permission("Manifest", "read", doc=manifest, throw=True)
 
 	header = get_manifest_header(manifest, company)
 	price_list = buying_price_list or get_default_buying_price_list(header.company)
 	rows = get_expense_rows(manifest, price_list)
+	if header.mrn:
+		enqueue_vessel_tracking(header.company, header.mrn)
 
 	return {
 		"manifest": manifest,
@@ -549,6 +555,7 @@ def get_expense_view(manifest: str, buying_price_list: str | None = None, compan
 		"summary": get_expense_summary(manifest, rows),
 		"rows": get_display_rows(rows),
 		"draft_purchase_orders": get_draft_expense_orders(manifest, rows),
+		"unmarked_moves": get_unmarked_moves(manifest),
 	}
 
 
