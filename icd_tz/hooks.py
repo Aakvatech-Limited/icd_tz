@@ -224,11 +224,11 @@ scheduler_events = {
 		"40 */4 * * *": [
 			"icd_tz.icd_tz.doctype.icd_container.icd_container.update_port_storage_days",
 		],
-		# every two hours, 25 past so it never meets the two hourly jobs above
-		"25 */2 * * *": [
+		# every hour, 25 past so it never meets the two hourly jobs above
+		"25 * * * *": [
 			"icd_tz.tanesw.api.container.enqueue_container_tracking",
 		],
-		# Simple Transfers from other ICDs to ours, between the container tracking runs
+		# Simple Transfers from other ICDs to ours, 15 past, clear of the container tracking runs
 		"15 1-23/2 * * *": [
 			"icd_tz.tanesw.inbound.enqueue_inbound_transfer_syncs",
 		],
