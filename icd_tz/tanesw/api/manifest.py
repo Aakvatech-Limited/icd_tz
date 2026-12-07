@@ -23,14 +23,50 @@ def get_manifest_list(
 	return client.get(f"{MANIFEST_PATH}/info", params)
 
 
+# the MRN form fields the TANeSW portal posts with its Excel download
+MRN_FORM_FIELDS = (
+	"mrn",
+	"carrCd",
+	"carrNm",
+	"prcssStatCd",
+	"vygNo",
+	"csgn",
+	"imoNo",
+	"vsslNm",
+	"natCd",
+	"cstmOfceCd",
+	"dptrDt",
+	"arvlXptdDt",
+	"actlArvlDt",
+	"trmnlCd",
+	"trmnlOptrCd",
+	"dptrPortCd",
+	"dscgPortCd",
+	"tpaUid",
+	"inblYn",
+	"sbmtDt",
+	"trptModeCd",
+	"blDstcCd",
+)
+
+
 def get_manifest(client: TANeSWClient, mrn: str) -> dict:
 	return client.get(f"{MANIFEST_PATH}/{mrn}")
 
 
-def get_manifest_excel(client: TANeSWClient, mrn: str) -> bytes:
-	"""The 5-sheet official manifest Excel file"""
+def get_mrn_detail(client: TANeSWClient, mrn: str) -> dict:
+	"""The MRN summary of a manifest: vessel, voyage, dates and the terminal it discharges at"""
 
-	return client.get_file(f"{MANIFEST_PATH}/excel-dwnl", {"mrn": mrn})
+	block = get_manifest(client, mrn).get("impMnfsMrn") or {}
+	return block.get("content") or {}
+
+
+def get_manifest_excel(client: TANeSWClient, mrn: str, detail: dict | None = None) -> bytes:
+	"""The 5-sheet official manifest Excel file, asked with the MRN form as the portal does when it is known"""
+
+	payload = {field: (detail or {}).get(field) for field in MRN_FORM_FIELDS}
+	payload = {field: value for field, value in payload.items() if value not in (None, "")}
+	return client.get_file(f"{MANIFEST_PATH}/excel-dwnl", {**payload, "mrn": mrn})
 
 
 def get_bl_list(client: TANeSWClient, mrn: str, page: int = 0, size: int = 50) -> dict:
