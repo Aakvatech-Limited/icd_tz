@@ -41,7 +41,6 @@ class TestICDSetting(IntegrationTestCase):
 			"enable_tanesw_manifest_sync",
 			"enable_tanesw_anomaly_tracking",
 			"enable_tanesw_reception_date_check",
-			"allow_best_pick_without_manifest",
 		):
 			self.assertEqual(settings.get(fieldname), 0, fieldname)
 
