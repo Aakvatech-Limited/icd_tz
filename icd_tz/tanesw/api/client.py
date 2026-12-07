@@ -199,14 +199,6 @@ class TANeSWClient:
 			)
 
 	def check_write_allowed(self):
-		if cint(self.settings.tanesw_test_mode):
-			frappe.throw(
-				_("TANeSW Test Mode is on for {0}: nothing is sent to TANeSW").format(
-					frappe.bold(self.company)
-				),
-				title=_("Test Mode"),
-			)
-
 		if not cint(self.settings.enable_tanesw_write_operations):
 			frappe.throw(
 				_("TANeSW write operations are disabled on the ICD Setting of {0}").format(

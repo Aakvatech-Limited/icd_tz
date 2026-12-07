@@ -98,7 +98,6 @@ class TestTANeSWClient(FrappeTestCase):
 			"tanesw_request_timeout": 2,
 			"tanesw_verify_tls": 0,
 			"enable_tanesw_write_operations": 0,
-			"tanesw_test_mode": 0,
 		}
 		set_test_icd_setting({**defaults, **values}, self.company)
 
@@ -147,14 +146,6 @@ class TestTANeSWClient(FrappeTestCase):
 			TANeSWClient(self.company).post("/write", {}, is_write=True)
 
 		self.assertEqual(FakeTANeSW.received, [])
-
-	def test_test_mode_blocks_writes(self):
-		self.set_tanesw_settings(
-			tanesw_base_url=self.base_url, enable_tanesw_write_operations=1, tanesw_test_mode=1
-		)
-
-		with self.assertRaisesRegex(frappe.ValidationError, "Test Mode"):
-			TANeSWClient(self.company).post("/write", {}, is_write=True)
 
 	def test_unreachable_tanesw_pauses_background_calls_of_the_company(self):
 		self.set_tanesw_settings(tanesw_base_url="http://127.0.0.1:9")
