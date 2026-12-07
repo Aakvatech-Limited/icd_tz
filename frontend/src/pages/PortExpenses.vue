@@ -60,6 +60,24 @@
       </div>
 
       <div
+        v-if="unmarkedMoves.length"
+        class="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      >
+        <p>
+          TANeSW moved these containers, but their ICD Container is not updated
+          yet. Leave them out of the order, or Refresh in a few minutes.
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <Badge
+            v-for="move in unmarkedMoves"
+            :key="move.container_no"
+            theme="red"
+            :label="`${move.container_no} · ${move.label} to ${move.went_to}`"
+          />
+        </div>
+      </div>
+
+      <div
         v-if="errorMessage"
         class="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
       >
@@ -118,6 +136,8 @@ const billableRows = computed(() => (view.data?.rows || []).filter(isBillable));
 
 // a draft order already covering this manifest would be refused, so do not offer it
 const draftOrders = computed(() => view.data?.draft_purchase_orders || []);
+
+const unmarkedMoves = computed(() => view.data?.unmarked_moves || []);
 
 const canCreate = computed(() =>
   Boolean(
