@@ -6,6 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from icd_tz.icd_tz.doctype.manifest.manifest import get_clean_phone
 from icd_tz.tests.utils import create_manifest, get_test_company
 
 
@@ -136,3 +137,29 @@ class TestUniqueMRN(IntegrationTestCase):
 			self.assertRaisesRegex(
 				frappe.ValidationError, first.name, manifest.insert, ignore_permissions=True
 			)
+
+
+class TestConsigneePhone(IntegrationTestCase):
+	"""A consignee phone from TANeSW is cleaned so the Consignee can be created"""
+
+	CONSIGNEE = "_Test Phone Consignee"
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_characters_a_phone_field_refuses_are_removed(self):
+		self.assertEqual(get_clean_phone("TEL:+255715722625"), "+255715722625")
+		self.assertEqual(get_clean_phone(" 255-222 122255 "), "255-222 122255")
+
+	def test_a_value_with_no_valid_number_gives_none(self):
+		for value in (None, "", "N/A", "TEL:", "1" * 21):
+			self.assertIsNone(get_clean_phone(value), value)
+
+	def test_the_consignee_is_created_with_the_clean_number(self):
+		frappe.db.delete("Consignee", {"consignee_name": self.CONSIGNEE})
+		manifest = frappe.new_doc("Manifest")
+		manifest.append("master_bl", {"consignee_name": self.CONSIGNEE, "consignee_tel": "TEL:+255715722625"})
+
+		manifest.create_consignees()
+
+		self.assertEqual(frappe.db.get_value("Consignee", self.CONSIGNEE, "consignee_tel"), "+255715722625")
