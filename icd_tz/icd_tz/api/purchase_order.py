@@ -47,6 +47,7 @@ def create_purchase_order(
 
 	validate_expense_rows(rows)
 	validate_no_draft_purchase_order(manifest, rows)
+	validate_no_unmarked_moves(rows)
 
 	purchase_order = build_purchase_order(manifest, price_list, supplier, rows)
 	frappe.msgprint(_("Purchase Order {0} created successfully").format(purchase_order.name), alert=True)
@@ -89,6 +90,27 @@ def validate_no_draft_purchase_order(manifest: str, rows: list):
 			"Submit or delete it before creating another."
 		).format(", ".join(drafts)),
 		title=_("Duplicate Port Expense Order"),
+	)
+
+
+def validate_no_unmarked_moves(rows: list):
+	"""TANeSW moved a box whose ICD Container does not show it yet, so the page still offers it"""
+
+	# imported here: the TANeSW modules import the port expense modules
+	from icd_tz.tanesw.manifest_sync import get_moved_containers
+
+	moved = get_moved_containers(
+		{container["icd_container"] for row in rows for container in row["containers"]}
+	)
+	if not moved:
+		return
+
+	frappe.throw(
+		_(
+			"Some containers on this page were moved by TANeSW. Please wait a few minutes or refresh the "
+			"page until they are gone, then create the Purchase Order."
+		),
+		title=_("Container Not Coming"),
 	)
 
 

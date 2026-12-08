@@ -439,6 +439,33 @@ def run_container_tracking(company: str):
 	ContainerTracker(company).run()
 
 
+def enqueue_vessel_tracking(company: str, mrn: str):
+	"""Read one vessel from TANeSW now, so its moved containers are marked before port charges are ordered"""
+
+	if company not in get_read_sync_companies():
+		return
+
+	allocation = frappe.db.get_value(
+		"Vessel Allocation", {"company": company, "mrn": mrn}, ["name", "mrn"], as_dict=True
+	)
+	if not allocation:
+		return
+
+	frappe.enqueue(
+		run_vessel_tracking,
+		queue="long",
+		job_id=f"tanesw_vessel_tracking:{company}:{mrn}",
+		deduplicate=True,
+		company=company,
+		allocation=allocation.name,
+	)
+
+
+def run_vessel_tracking(company: str, allocation: str):
+	tracker = ContainerTracker(company)
+	tracker.track_vessel(frappe.db.get_value("Vessel Allocation", allocation, ["name", "mrn"], as_dict=True))
+
+
 @frappe.whitelist(methods=["POST"])
 def run_now(company: str):
 	"""Queue the container tracking of one company now, without waiting for the scheduler"""

@@ -373,5 +373,75 @@ def enqueue_mrn_updates(company: str, mrn: str):
 		enqueue_update(update_from_transfer, name, again=True)
 
 
+def get_moves(mrn: str) -> dict:
+	"""The latest TANeSW move of each container of an MRN, by upper case container number"""
+
+	moves = {}
+	for row in frappe.get_all(
+		REALLOCATION,
+		filters={"mrn": mrn},
+		fields=["container_no", "change_type", "new_place", "new_place_code"],
+		order_by="creation desc",
+	):
+		moves.setdefault(
+			row.container_no.upper(),
+			{"change": row.change_type, "went_to": row.new_place or row.new_place_code},
+		)
+
+	for row in frappe.get_all(
+		TRANSFER,
+		filters={"mrn": mrn, "direction": "Outbound"},
+		fields=["to_warehouse_code", "`tabContainer Transfer Detail`.container_no"],
+	):
+		moves.setdefault(
+			(row.container_no or "").upper(), {"change": TRANSFERRED_OUT, "went_to": row.to_warehouse_code}
+		)
+
+	return moves
+
+
+def get_moved_containers(icd_containers: set) -> dict:
+	"""ICD Containers TANeSW moved off our allocation, by name, with their status label and destination
+
+	A move counts once the ICD Container shows it, or as soon as a TANeSW record has it.
+	"""
+
+	containers = frappe.get_all(
+		"ICD Container",
+		filters={"name": ("in", list(icd_containers) or [""])},
+		fields=["name", "container_no", "status", "manifest"],
+	)
+	mrns = {
+		manifest: frappe.db.get_value("Manifest", manifest, "mrn")
+		for manifest in {row.manifest for row in containers if row.manifest}
+	}
+	moves_by_mrn = {mrn: get_moves(mrn) for mrn in set(mrns.values()) if mrn}
+
+	moved = {}
+	for row in containers:
+		move = moves_by_mrn.get(mrns.get(row.manifest), {}).get((row.container_no or "").upper(), {})
+		label = ICD_CONTAINER_STATUS.get(move.get("change"))
+		if row.status in ICD_CONTAINER_STATUS.values() or label:
+			moved[row.name] = {
+				"container_no": row.container_no,
+				"label": label or row.status,
+				"went_to": move.get("went_to") or _("not traced yet"),
+				"is_marked": row.status in ICD_CONTAINER_STATUS.values(),
+			}
+	return moved
+
+
+def get_unmarked_moves(manifest: str) -> list[dict]:
+	"""Containers of the manifest TANeSW moved whose ICD Container does not show it yet"""
+
+	names = frappe.get_all("ICD Container", filters={"manifest": manifest}, pluck="name")
+	moves = sorted(get_moved_containers(set(names)).values(), key=lambda move: move["container_no"])
+	return [
+		{"container_no": move["container_no"], "label": move["label"], "went_to": move["went_to"]}
+		for move in moves
+		if not move["is_marked"]
+	]
+
+
 def get_manifest_sync_companies() -> list[str]:
 	return frappe.get_all("ICD Setting", filters={"enable_tanesw_manifest_sync": 1}, pluck="company")
