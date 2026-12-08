@@ -6,7 +6,7 @@ from icd_tz.icd_tz.api.expense_release import DIMENSIONS
 from icd_tz.icd_tz.api.item_accounts import get_required_wip_accounts, get_wip_cogs_map
 from icd_tz.icd_tz.api.purchase_order import get_expense_items_by_type
 from icd_tz.icd_tz.api.transport_charges import get_transport_items
-from icd_tz.icd_tz.api.utils import MOVED_STATUSES, get_container_items
+from icd_tz.icd_tz.api.utils import get_container_items
 
 
 def before_validate(doc, method=None):
@@ -35,29 +35,29 @@ def before_validate(doc, method=None):
 
 
 def validate_no_moved_containers(doc, method=None):
-	"""A purchase line cannot charge a box TANeSW took off our allocation or diverted
+	"""A purchase line cannot charge a box TANeSW moved off our allocation, diverted or transferred
 
-	A save warns, a submit stops. It reads the synced ICD Container status, never TANeSW itself.
+	Creating or submitting the document stops, saving a draft warns.
 	"""
 
-	containers = {item.icd_container for item in get_container_items(doc)}
-	moved = frappe.get_all(
-		"ICD Container",
-		filters={"name": ("in", list(containers) or [""]), "status": ("in", MOVED_STATUSES)},
-		fields=["name", "container_no", "status"],
-	)
+	# imported here: the TANeSW modules import the port expense modules
+	from icd_tz.tanesw.manifest_sync import get_moved_containers
+
+	moved = get_moved_containers({item.icd_container for item in get_container_items(doc)})
 	if not moved:
 		return
 
-	moved_names = {row.name for row in moved}
-	rows = [str(item.idx) for item in doc.items if item.get("icd_container") in moved_names]
+	rows = [str(item.idx) for item in doc.items if item.get("icd_container") in moved]
 	message = _(
-		"Remove rows {0}: TANeSW took these containers off our allocation or diverted them: {1}"
+		"Remove rows {0}. TANeSW moved these containers off our allocation, so their port charges are not ours: {1}"
 	).format(
 		", ".join(rows),
-		", ".join(f"{row.container_no} ({_(row.status)})" for row in moved),
+		"; ".join(
+			_("{0} ({1} to {2})").format(move["container_no"], _(move["label"]), move["went_to"])
+			for move in moved.values()
+		),
 	)
-	if doc.get("_action") == "submit":
+	if doc.is_new() or doc.get("_action") == "submit":
 		frappe.throw(message, title=_("Container Not Coming"))
 
 	frappe.msgprint(message, title=_("Container Not Coming"), indicator="orange")
