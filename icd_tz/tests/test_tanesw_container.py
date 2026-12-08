@@ -4,6 +4,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
+from icd_tz.patches.create_tanesw_container_reallocation_notifications import execute as create_notifications
 from icd_tz.patches.create_tanesw_user_role import TANESW_USER_ROLE
 from icd_tz.tanesw.api import container
 from icd_tz.tanesw.api.container import DOCTYPE, ContainerTracker, get_milestones
@@ -13,6 +14,7 @@ OUR_PLACE = "_TICD01"
 MRN = "_TMRN01"
 CRN = "_TCRN01"
 BOX = "_TBOX0000001"
+OTHER_BOX = "_TBOX0000002"
 TEST_USER = "tanesw-containers@example.com"
 
 
@@ -39,13 +41,16 @@ class FakeTANeSW:
 		self.events = [DISCHARGE]
 		self.event_code = "B21"
 		self.history_calls = 0
+		self.boxes = [BOX]
 
 	def get_bills_for_delivery_place(self, client, mrn, delivery_place_code):
 		return [{"mblNo": "_TBL01", "crn": CRN, "cntrCnt": 1}] if mrn == MRN else []
 
 	def search_crn(self, client, container_no=None, bl_no=None):
-		item = {"cntrNo": BOX, "cntrSizeCd": "22G1", "cagTrkngPrcssCd": self.event_code}
-		return {"trkngDtl": {"content": [{"crn": CRN, "blCntrLst": [item]}]}}
+		items = [
+			{"cntrNo": box, "cntrSizeCd": "22G1", "cagTrkngPrcssCd": self.event_code} for box in self.boxes
+		]
+		return {"trkngDtl": {"content": [{"crn": CRN, "blCntrLst": items}]}}
 
 	def get_container_history(self, client, crn, container_no):
 		self.history_calls += 1
@@ -118,9 +123,20 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 				"tanesw_delivery_place_code": OUR_PLACE,
 				"tanesw_user_role": TANESW_USER_ROLE,
 				"tanesw_container_tracking_days": 45,
+				"enable_tanesw_allocation_alerts": 1,
 			},
 			self.company,
 		)
+		if not frappe.db.exists("User", TEST_USER):
+			frappe.get_doc(
+				{"doctype": "User", "email": TEST_USER, "first_name": "Containers", "send_welcome_email": 0}
+			).insert()
+		frappe.get_doc("User", TEST_USER).add_roles(TANESW_USER_ROLE)
+		create_notifications()
+		# the test site has no outgoing Email Account
+		sendmail = patch.object(frappe, "sendmail")
+		self.sendmail = sendmail.start()
+		self.addCleanup(sendmail.stop)
 		self.set_port_storage_bands()
 		self.allocation = self.make_vessel_allocation(MRN, add_days(nowdate(), -12))
 
@@ -251,10 +267,96 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.assertFalse(frappe.db.exists(DOCTYPE, {"company": self.company, "mrn": MRN}))
 
 	def test_run_now_refuses_user_without_the_role(self):
-		if not frappe.db.exists("User", TEST_USER):
-			frappe.get_doc(
-				{"doctype": "User", "email": TEST_USER, "first_name": "Containers", "send_welcome_email": 0}
-			).insert()
+		frappe.get_doc("User", TEST_USER).remove_roles(TANESW_USER_ROLE)
 		frappe.set_user(TEST_USER)
 
 		self.assertRaises(frappe.PermissionError, container.run_now, self.company)
+
+	def get_changes(self) -> list[tuple]:
+		changes = frappe.get_all(
+			"Container Reallocation",
+			filters={"company": self.company, "mrn": MRN},
+			fields=["container_no", "change_type", "new_place_code"],
+			order_by="creation",
+			as_list=True,
+		)
+		return [tuple(change) for change in changes]
+
+	def get_alerts(self) -> list[str]:
+		return frappe.get_all(
+			"Notification Log",
+			filters={"document_type": "Container Reallocation", "for_user": TEST_USER},
+			pluck="subject",
+			order_by="creation",
+		)
+
+	def test_first_run_records_no_change(self):
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [])
+
+	def test_new_container_on_a_tracked_vessel_is_added(self):
+		self.run_tracker()
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [(OTHER_BOX, "Added", None)])
+		self.assertIn(OTHER_BOX, self.get_alerts()[0])
+		self.assertIn(TEST_USER, self.sendmail.call_args.kwargs["recipients"])
+
+	def test_container_off_our_bills_is_removed_once(self):
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+		self.tanesw.boxes = [BOX]
+		self.run_tracker()
+		self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [(OTHER_BOX, "Removed", None)])
+		self.assertTrue(frappe.db.get_value(DOCTYPE, {"container_no": OTHER_BOX}, "is_reallocated"))
+		self.assertEqual(len(self.get_alerts()), 1)
+
+	def test_removed_container_back_on_our_bills_is_added(self):
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+		self.tanesw.boxes = [BOX]
+		self.run_tracker()
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+
+		self.assertEqual(
+			[change[:2] for change in self.get_changes()], [(OTHER_BOX, "Removed"), (OTHER_BOX, "Added")]
+		)
+		self.assertFalse(frappe.db.get_value(DOCTYPE, {"container_no": OTHER_BOX}, "is_reallocated"))
+
+	def test_received_container_is_not_removed(self):
+		self.tanesw.move(PORT_GATE_OUT, OUR_CARRY_IN)
+		self.run_tracker()
+		self.tanesw.boxes = []
+		self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [])
+
+	def test_removed_container_carried_in_elsewhere_is_diverted(self):
+		self.run_tracker()
+		self.tanesw.boxes = []
+		self.tanesw.move(PORT_GATE_OUT, event("C03", -2, "_TOTHERICD", "Carry In Report Approved"))
+		self.run_tracker()
+		self.run_tracker()
+
+		self.assertEqual(self.get_changes(), [(BOX, "Removed", None), (BOX, "Diverted", "_TOTHERICD")])
+		self.assertIn("_TOTHERICD", self.get_alerts()[-1])
+
+	def test_alerts_off_records_without_alerting(self):
+		set_test_icd_setting({"enable_tanesw_allocation_alerts": 0}, self.company)
+		self.run_tracker()
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+
+		self.assertEqual(len(self.get_changes()), 1)
+		self.assertEqual(self.get_alerts(), [])
+
+	def test_patch_creates_the_three_notifications_once(self):
+		create_notifications()
+
+		self.assertEqual(frappe.db.count("Notification", {"document_type": "Container Reallocation"}), 3)

@@ -21,3 +21,4 @@ icd_tz.patches.set_port_storage_cargo_type
 icd_tz.patches.reset_transit_port_storage_days
 icd_tz.patches.create_tanesw_user_role
 icd_tz.patches.create_tanesw_vessel_allocation_notifications
+icd_tz.patches.create_tanesw_container_reallocation_notifications

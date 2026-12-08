@@ -178,6 +178,8 @@ class ContainerTracker:
 		)
 
 	def track_vessel(self, allocation):
+		is_first_run = not frappe.db.exists(DOCTYPE, {"vessel_allocation": allocation.name})
+		seen = set()
 		bills = get_bills_for_delivery_place(self.client, allocation.mrn, self.delivery_place_code)
 		for bill in bills:
 			if not bill.get("mblNo") or not cint(bill.get("cntrCnt")):
@@ -188,22 +190,27 @@ class ContainerTracker:
 					continue
 
 				for item in row.get("blCntrLst") or []:
-					self.track_container(allocation, bill, row["crn"], item)
+					seen.add(self.track_container(allocation, bill, row["crn"], item, is_first_run))
 
-	def track_container(self, allocation, bill: dict, crn: str, item: dict):
+		self.record_removals(allocation, seen)
+
+	def track_container(self, allocation, bill: dict, crn: str, item: dict, is_first_run: bool) -> str:
+		"""Returns the container number. A container new on a vessel seen before, or back on our B/Ls, is added"""
+
 		container_no = str(item.get("cntrNo") or "").strip().upper()
 		if not container_no:
-			return
+			return container_no
 
 		container = self.get_container(allocation.mrn, container_no)
+		# a document built from a dict has no __islocal, so is_new() is false for it
+		is_new = not container.name
+		is_added = (is_new and not is_first_run) or cint(container.is_reallocated)
 		event_code = item.get("cagTrkngPrcssCd")
-		if not container.is_new() and (
+		if not (is_new or is_added) and (
 			container.tracking_complete or (event_code and event_code == container.last_event_code)
 		):
-			return
+			return container_no
 
-		milestones = get_milestones(self.get_history(crn, container_no), self.delivery_place_code)
-		transfer, destination = milestones.pop("transfer"), milestones.pop("transfer_destination")
 		container.update(
 			{
 				"crn": crn,
@@ -215,13 +222,71 @@ class ContainerTracker:
 				"arrival_date": allocation.arrival_date,
 				"container_size": item.get("cntrSizeCd") or container.container_size,
 				"seal_no": item.get("sealNo1") or container.seal_no,
-				"last_synced": self.now,
-				**milestones,
+				"is_reallocated": 0,
 			}
 		)
+		self.update_history(container)
+		if is_added:
+			self.record_change(container, "Added")
+
+		return container_no
+
+	def record_removals(self, allocation, seen: set):
+		"""Containers TANeSW took off our B/Ls before we received them, followed until another ICD takes them in"""
+
+		names = frappe.get_all(
+			DOCTYPE,
+			filters={
+				"vessel_allocation": allocation.name,
+				"container_no": ("not in", list(seen) or [""]),
+				"received_on": ("is", "not set"),
+				"tracking_complete": 0,
+			},
+			pluck="name",
+		)
+		for name in names:
+			container = frappe.get_doc(DOCTYPE, name)
+			if not container.is_reallocated:
+				container.is_reallocated = 1
+				self.record_change(container, "Removed")
+
+			self.update_history(container)
+
+	def update_history(self, container):
+		previous_status = container.status
+		milestones = get_milestones(
+			self.get_history(container.crn, container.container_no), self.delivery_place_code
+		)
+		transfer, destination = milestones.pop("transfer"), milestones.pop("transfer_destination")
+		container.update({"last_synced": self.now, **milestones})
 		self.save(container)
 		if transfer:
 			self.record_transfer(container, transfer, destination)
+
+		if container.status == "Diverted" and previous_status != "Diverted":
+			self.record_change(
+				container, "Diverted", new_place_code=container.diverted_to, moved_on=container.diverted_on
+			)
+
+	def record_change(self, container, change_type: str, **values):
+		"""One Container Reallocation per change: its Notifications alert on each new record"""
+
+		reallocation = frappe.get_doc(
+			{
+				"doctype": "Container Reallocation",
+				"company": self.company,
+				"container_no": container.container_no,
+				"change_type": change_type,
+				"detected_on": self.now,
+				"mrn": container.mrn,
+				"crn": container.crn,
+				"bl_no": container.bl_no,
+				"vessel_name": container.vessel_name,
+				"last_synced": self.now,
+				**values,
+			}
+		)
+		self.save(reallocation)
 
 	def get_container(self, mrn: str, container_no: str):
 		name = frappe.db.get_value(
