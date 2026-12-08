@@ -64,7 +64,7 @@
   {
    "type": "Card Break",
    "label": "Records",
-   "link_count": 9,
+   "link_count": 10,
    "hidden": 0,
    "onboard": 0,
    "is_query_report": 0,
@@ -162,6 +162,18 @@
    "label": "Stripping Record",
    "link_type": "DocType",
    "link_to": "Stripping Record",
+   "is_query_report": 0,
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "dependencies": "",
+   "only_for": ""
+  },
+  {
+   "type": "Link",
+   "label": "Inspection Booking",
+   "link_type": "DocType",
+   "link_to": "Inspection Booking",
    "is_query_report": 0,
    "hidden": 0,
    "onboard": 0,

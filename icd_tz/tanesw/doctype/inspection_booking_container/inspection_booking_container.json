@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "container_size",
+  "container_id",
+  "in_yard_container_booking",
+  "yard_inspection_date"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "label": "Container No",
+   "read_only": 1,
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "container_size",
+   "fieldtype": "Data",
+   "label": "Size",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "container_id",
+   "fieldtype": "Link",
+   "label": "Container",
+   "read_only": 1,
+   "options": "Container",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "in_yard_container_booking",
+   "fieldtype": "Link",
+   "label": "In Yard Container Booking",
+   "read_only": 1,
+   "options": "In Yard Container Booking",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "yard_inspection_date",
+   "fieldtype": "Date",
+   "label": "Yard Inspection Date",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Inspection Booking Container",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [],
+ "istable": 1
+}
