@@ -4,6 +4,7 @@ from frappe import _
 from icd_tz.tanesw.api.client import TANeSWClient
 from icd_tz.tanesw.api.manifest import TRANSFER_PATH
 
+SIMPLE_TRANSFER_PATH = "/cgm/api/v1/cgme/trsf/simpl/gnrl/dcla"
 DECLARATION_RESULT = "cgmeTrsfIcdMDto"
 # the error lists TANeSW fills when it refuses a write with HTTP 200
 ERROR_LISTS = ("comnErrList", "indvErrList", "valdnMsgList")
@@ -50,3 +51,9 @@ def get_message(error) -> str:
 		return error.get("errMsg") or error.get("msg") or error.get("errCn") or frappe.as_json(error)
 
 	return str(error)
+
+
+def get_simple_transfer(client: TANeSWClient, declaration_no: str) -> dict:
+	"""One Simple Transfer between two ICDs, filed on TANeSW by the clearing agent or consignee"""
+
+	return client.get(f"{SIMPLE_TRANSFER_PATH}/{declaration_no}")

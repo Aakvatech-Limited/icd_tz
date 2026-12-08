@@ -236,6 +236,10 @@ scheduler_events = {
 		"25 */2 * * *": [
 			"icd_tz.tanesw.api.container.enqueue_container_tracking",
 		],
+		# Simple Transfers from other ICDs to ours, between the container tracking runs
+		"15 1-23/2 * * *": [
+			"icd_tz.tanesw.inbound.enqueue_inbound_transfer_syncs",
+		],
 		# offset off the hour, away from the port storage job at 40 */4
 		"10 */4 * * *": [
 			"icd_tz.tanesw.api.vessel.enqueue_allocation_watches",
