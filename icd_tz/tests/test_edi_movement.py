@@ -274,7 +274,8 @@ def make_manifest():
 			"company": get_test_company(),
 			"manifest": "/private/files/test-manifest.xlsx",
 			"port": "DP WORLD",
-			"mrn": "25ISS000048",
+			# each test Manifest its own MRN: a Manifest MRN is unique per company
+			"mrn": f"_TEST-MRN-EDI-{frappe.generate_hash(length=8)}",
 			"vessel_name": "YOKOHAMA STAR",
 			"call_sign": "V7A7456",
 			"voyage_no": "2508S",
