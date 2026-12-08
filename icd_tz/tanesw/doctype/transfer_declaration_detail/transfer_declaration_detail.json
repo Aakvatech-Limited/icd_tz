@@ -10,7 +10,8 @@
   "container_type",
   "seal_no",
   "cargo_type",
-  "status"
+  "status",
+  "tanesw_row"
  ],
  "fields": [
   {
@@ -47,14 +48,22 @@
    "fieldname": "status",
    "fieldtype": "Data",
    "label": "Status"
+  },
+  {
+   "fieldname": "tanesw_row",
+   "fieldtype": "Code",
+   "label": "TANeSW Row",
+   "options": "JSON",
+   "hidden": 1,
+   "read_only": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
- "name": "Container Allocation Detail",
+ "name": "Transfer Declaration Detail",
  "owner": "Administrator",
  "permissions": [],
  "sort_field": "modified",

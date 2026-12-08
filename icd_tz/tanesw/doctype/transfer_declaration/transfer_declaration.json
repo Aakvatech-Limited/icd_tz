@@ -17,6 +17,8 @@
   "transfer_end_date",
   "containers_section",
   "containers",
+  "vehicles_section",
+  "vehicles",
   "sync_section",
   "last_synced"
  ],
@@ -27,8 +29,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Declaration No",
-   "read_only": 1,
-   "reqd": 1
+   "read_only": 1
   },
   {
    "fieldname": "mrn",
@@ -36,7 +37,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "MRN",
-   "read_only": 1
+   "read_only_depends_on": "eval:![\"\", \"A01\", \"A05\", \"D09\"].includes(doc.status || \"\")"
   },
   {
    "fieldname": "crn",
@@ -62,14 +63,14 @@
    "in_standard_filter": 1,
    "label": "Company",
    "options": "Company",
-   "read_only": 1,
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:!doc.__islocal"
   },
   {
    "fieldname": "place_of_departure",
    "fieldtype": "Data",
    "label": "Place of Departure",
-   "read_only": 1
+   "read_only_depends_on": "eval:![\"\", \"A01\", \"A05\", \"D09\"].includes(doc.status || \"\")"
   },
   {
    "fieldname": "place_of_destination",
@@ -81,13 +82,13 @@
    "fieldname": "transfer_start_date",
    "fieldtype": "Date",
    "label": "Transfer Start Date",
-   "read_only": 1
+   "read_only_depends_on": "eval:![\"\", \"A01\", \"A05\", \"D09\"].includes(doc.status || \"\")"
   },
   {
    "fieldname": "transfer_end_date",
    "fieldtype": "Date",
    "label": "Transfer End Date",
-   "read_only": 1
+   "read_only_depends_on": "eval:![\"\", \"A01\", \"A05\", \"D09\"].includes(doc.status || \"\")"
   },
   {
    "fieldname": "containers_section",
@@ -98,7 +99,20 @@
    "fieldname": "containers",
    "fieldtype": "Table",
    "label": "Containers",
-   "options": "Container Allocation Detail"
+   "options": "Transfer Declaration Detail",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vehicles_section",
+   "fieldtype": "Section Break",
+   "label": "Vehicles"
+  },
+  {
+   "fieldname": "vehicles",
+   "fieldtype": "Table",
+   "label": "Vehicles",
+   "options": "Transfer Declaration Vehicle",
+   "read_only_depends_on": "eval:![\"\", \"A01\", \"A05\", \"D09\"].includes(doc.status || \"\")"
   },
   {
    "collapsible": 1,
@@ -113,12 +127,12 @@
    "read_only": 1
   }
  ],
- "in_create": 1,
+ "in_create": 0,
  "links": [],
- "modified": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
- "name": "Container Allocation",
+ "name": "Transfer Declaration",
  "owner": "Administrator",
  "permissions": [
   {
@@ -136,7 +150,10 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "TANeSW User"
+   "role": "TANeSW User",
+   "create": 1,
+   "write": 1,
+   "delete": 1
   }
  ],
  "search_fields": "mrn,crn,place_of_destination",

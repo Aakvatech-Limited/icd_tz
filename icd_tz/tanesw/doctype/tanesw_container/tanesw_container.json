@@ -12,7 +12,7 @@
   "hbl_no",
   "column_break_identity",
   "company",
-  "container_allocation",
+  "transfer_declaration",
   "container_size",
   "container_type",
   "seal_no",
@@ -100,10 +100,10 @@
    "reqd": 1
   },
   {
-   "fieldname": "container_allocation",
+   "fieldname": "transfer_declaration",
    "fieldtype": "Link",
-   "label": "Container Allocation",
-   "options": "Container Allocation",
+   "label": "Transfer Declaration",
+   "options": "Transfer Declaration",
    "read_only": 1
   },
   {

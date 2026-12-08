@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 20:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "driver_name",
+  "driver_license",
+  "driving_type",
+  "c45_no",
+  "vehicle_no",
+  "trailer_no",
+  "semi_trailer_no"
+ ],
+ "fields": [
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Driver Name",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_license",
+   "fieldtype": "Data",
+   "label": "Driver License",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "driving_type",
+   "fieldtype": "Select",
+   "label": "Driving Type",
+   "in_list_view": 1,
+   "reqd": 1,
+   "options": "VEHC\nOWN",
+   "default": "VEHC"
+  },
+  {
+   "fieldname": "c45_no",
+   "fieldtype": "Data",
+   "label": "C45 No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vehicle_no",
+   "fieldtype": "Data",
+   "label": "Vehicle No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "trailer_no",
+   "fieldtype": "Data",
+   "label": "Trailer No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "semi_trailer_no",
+   "fieldtype": "Data",
+   "label": "Semi Trailer No"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-03 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Transfer Declaration Vehicle",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
