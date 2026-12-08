@@ -13,6 +13,8 @@ DOCTYPE = "TANeSW Container"
 DISCHARGED, DECLARED, GATE_OUT, CARRY_IN = "B21", "F03", "C61", "C03"
 EXIT_CODES = ("C53", "C60", "C61", "C62")
 SIMPLE_TRANSFER_EVENT = "Simple Transfer Declaration Approved"
+# the TANeSW status of an approved declaration
+TRANSFER_APPROVED = "D06"
 
 
 def get_event_name(event: dict) -> str:
@@ -303,11 +305,11 @@ class ContainerTracker:
 		return []
 
 	def record_transfer(self, container, transfer: dict, destination: dict | None):
-		"""A container sent from our ICD to another one by Simple Transfer"""
+		"""A container sent from our ICD to another one by Simple Transfer, as a row of its declaration"""
 
+		declaration_no = transfer.get("dclrNo")
 		name = frappe.db.get_value(
-			"Container Transfer",
-			{"company": self.company, "mrn": container.mrn, "container_no": container.container_no},
+			"Container Transfer", {"company": self.company, "declaration_no": declaration_no}
 		)
 		doc = (
 			frappe.get_doc("Container Transfer", name)
@@ -316,22 +318,29 @@ class ContainerTracker:
 				{
 					"doctype": "Container Transfer",
 					"company": self.company,
+					"declaration_no": declaration_no,
+					"direction": "Outbound",
+					"status": TRANSFER_APPROVED,
+					"crn": container.crn,
 					"mrn": container.mrn,
-					"container_no": container.container_no,
+					"bl_no": container.bl_no,
+					"from_warehouse_code": self.delivery_place_code,
 				}
 			)
 		)
-		doc.update(
+		row = next((row for row in doc.containers if row.container_no == container.container_no), None)
+		row = row or doc.append("containers", {"container_no": container.container_no})
+		row.update(
 			{
-				"crn": container.crn,
-				"declaration_no": transfer.get("dclrNo"),
+				"container_size": row.container_size or container.container_size,
+				"seal_no": row.seal_no or container.seal_no,
 				"status": "Received at Destination" if destination else "Approved",
-				"from_warehouse_code": self.delivery_place_code,
-				"to_warehouse_code": (destination or {}).get("wrhsCd"),
 				"transferred_on": get_event_time(transfer),
-				"last_synced": self.now,
 			}
 		)
+		if destination:
+			doc.to_warehouse_code = destination.get("wrhsCd")
+		doc.last_synced = self.now
 		self.save(doc)
 
 	def update_port_storage(self):
