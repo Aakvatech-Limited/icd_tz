@@ -1,8 +1,18 @@
 name: Backport
 
+# A merge (push) or a backport-to-* label added after the merge (workflow_run of "Backport label")
+# starts the backport. pull_request_target is not used: GitHub blocks it on public repositories.
 on:
-  pull_request_target:
-    types: [closed, labeled]
+  push:
+    branches: [develop, main, master, "version-**"]
+  workflow_run:
+    workflows: [Backport label]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Number of the merged pull request to backport
+        required: true
 
 permissions:
   contents: write
@@ -11,29 +21,47 @@ permissions:
 jobs:
   backport:
     name: Backport PR
-    if: >
-      github.event.pull_request.merged == true
-      && contains(join(github.event.pull_request.labels.*.name, ','), 'backport-to-')
-      && (
-        github.event.action == 'closed'
-        || (
-          github.event.action == 'labeled'
-          && startsWith(github.event.label.name, 'backport-to-')
-        )
-      )
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
+      - name: Find merged pull request
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            let number = Number(context.payload.inputs?.pr_number || 0);
+            if (!number) {
+              const run = context.payload.workflow_run;
+              const sha = run ? run.head_sha : context.sha;
+              const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: sha });
+              const match = pulls.find(p => p.merged_at && (run ? p.head.sha === sha : p.merge_commit_sha === sha));
+              number = match?.number || 0;
+            }
+            if (!number) return core.info('No merged pull request for this event.');
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            const labels = pr.labels.map(l => l.name);
+            if (!pr.merged_at || !labels.some(l => l.startsWith('backport-to-'))) {
+              return core.info(`PR #${number} is not merged or has no backport-to-* label.`);
+            }
+            core.setOutput('number', String(number));
+            core.setOutput('merge_commit_sha', pr.merge_commit_sha);
+            core.setOutput('auto_merge', String(labels.includes('backport-auto-merge')));
+
       - name: Checkout repository
+        if: steps.source.outputs.number
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create backport PR(s)
+        if: steps.source.outputs.number
         uses: korthout/backport-action@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          source_pr_number: ${{ steps.source.outputs.number }}
           label_pattern: "^backport-to-(.+)$"
           merge_commits: "skip"
           pull_title: "[Backport ${target_branch}] ${pull_title}"
@@ -46,20 +74,21 @@ jobs:
           copy_requested_reviewers: true
           copy_assignees: true
           copy_labels_pattern: "^(?!backport-to-)"
-          auto_merge_enabled: ${{ contains(join(github.event.pull_request.labels.*.name, ','), 'backport-auto-merge') }}
+          auto_merge_enabled: ${{ steps.source.outputs.auto_merge == 'true' }}
 
       - name: Report backport status
-        if: failure()
+        if: failure() && steps.source.outputs.number
         uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ steps.source.outputs.number }}
+          MERGE_SHA: ${{ steps.source.outputs.merge_commit_sha }}
         with:
           script: |
             const { owner, repo } = context.repo;
-            const pullNumber = context.payload.pull_request.number;
-
             await github.rest.issues.createComment({
               owner,
               repo,
-              issue_number: pullNumber,
+              issue_number: Number(process.env.PR_NUMBER),
               body: [
                 "⚠️ **Backport failed!**",
                 "",
@@ -69,7 +98,7 @@ jobs:
                 "",
                 "```bash",
                 "git checkout <target-branch>",
-                `git cherry-pick -x ${context.payload.pull_request.merge_commit_sha}`,
+                `git cherry-pick -x ${process.env.MERGE_SHA}`,
                 "```",
-              ].join("\\n"),
+              ].join("\n"),
             });
