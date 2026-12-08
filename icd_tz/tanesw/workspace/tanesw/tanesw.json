@@ -99,9 +99,9 @@
   },
   {
    "type": "Link",
-   "label": "Container Allocation",
+   "label": "Transfer Declaration",
    "link_type": "DocType",
-   "link_to": "Container Allocation",
+   "link_to": "Transfer Declaration",
    "is_query_report": 0,
    "hidden": 0,
    "onboard": 0,
