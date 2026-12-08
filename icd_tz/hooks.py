@@ -248,6 +248,10 @@ scheduler_events = {
 		"35 * * * *": [
 			"icd_tz.tanesw.api.carry_in.resend_waiting_carry_ins",
 		],
+		# carry-outs held back by a TANeSW outage
+		"45 * * * *": [
+			"icd_tz.tanesw.api.carry_out.resend_waiting_carry_outs",
+		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
 		],

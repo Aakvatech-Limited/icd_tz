@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class TANeSWCarryInContainer(Document):
+class CarryoutRecord(Document):
 	pass
