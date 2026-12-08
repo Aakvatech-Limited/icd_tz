@@ -256,6 +256,14 @@ scheduler_events = {
 		"45 * * * *": [
 			"icd_tz.tanesw.api.carry_out.resend_waiting_carry_outs",
 		],
+		# Stripping Schedule, 55 past every second hour, clear of the other TANeSW jobs
+		"55 */2 * * *": [
+			"icd_tz.tanesw.stripping_schedule.enqueue_stripping_schedule_syncs",
+		],
+		# stripping reports held back by a TANeSW outage
+		"5 * * * *": [
+			"icd_tz.tanesw.api.stripping_record.resend_waiting_strippings",
+		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
 		],

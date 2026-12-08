@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "m_bl_no",
+  "h_bl_no",
+  "packages",
+  "package_unit"
+ ],
+ "fields": [
+  {
+   "fieldname": "m_bl_no",
+   "fieldtype": "Data",
+   "label": "Master B/L No",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "h_bl_no",
+   "fieldtype": "Data",
+   "label": "House B/L No",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "packages",
+   "fieldtype": "Int",
+   "label": "Packages",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "package_unit",
+   "fieldtype": "Data",
+   "label": "Package Unit",
+   "in_list_view": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Stripping Record BL",
+ "owner": "Administrator",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 0,
+ "permissions": []
+}
