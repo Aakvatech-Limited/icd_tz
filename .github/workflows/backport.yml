@@ -1,12 +1,12 @@
 name: Backport
 
-# A merge (push) or a backport-to-* label added after the merge (workflow_run of "Backport label")
+# A merge (push) or a backport-to-* label added after the merge (workflow_run of "PR label signal")
 # starts the backport. pull_request_target is not used: GitHub blocks it on public repositories.
 on:
   push:
     branches: [develop, main, master, "version-**"]
   workflow_run:
-    workflows: [Backport label]
+    workflows: [PR label signal]
     types: [completed]
   workflow_dispatch:
     inputs:
