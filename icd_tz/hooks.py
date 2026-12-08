@@ -181,12 +181,16 @@ doc_events = {
 	},
 	"Purchase Order": {
 		"before_validate": "icd_tz.icd_tz.api.container_expense.before_validate",
+		"before_submit": "icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
 		"on_submit": "icd_tz.icd_tz.api.purchase_order.on_submit",
 		"on_cancel": "icd_tz.icd_tz.api.purchase_order.on_cancel",
 	},
 	"Purchase Invoice": {
 		"before_validate": "icd_tz.icd_tz.api.container_expense.before_validate",
-		"before_submit": "icd_tz.icd_tz.api.purchase_invoice.validate_no_zero_rate",
+		"before_submit": [
+			"icd_tz.icd_tz.api.purchase_invoice.validate_no_zero_rate",
+			"icd_tz.icd_tz.api.container_expense.validate_no_moved_containers",
+		],
 		"on_submit": "icd_tz.icd_tz.api.purchase_invoice.on_submit",
 		"on_cancel": "icd_tz.icd_tz.api.purchase_invoice.on_cancel",
 	},
@@ -278,6 +282,10 @@ scheduler_events = {
 		],
 		"*/30 * * * *": [
 			"icd_tz.icd_tz.api.edi.delivery.retry_failed_deliveries",
+		],
+		# manifest updates from TANeSW reallocations and transfers still open after an outage or failure
+		"50 1-23/2 * * *": [
+			"icd_tz.tanesw.manifest_sync.enqueue_manifest_updates",
 		],
 	},
 }

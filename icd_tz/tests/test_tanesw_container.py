@@ -370,4 +370,6 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 	def test_patch_creates_the_three_notifications_once(self):
 		create_notifications()
 
-		self.assertEqual(frappe.db.count("Notification", {"document_type": "Container Reallocation"}), 3)
+		self.assertEqual(
+			frappe.db.count("Notification", {"document_type": "Container Reallocation", "event": "New"}), 3
+		)
