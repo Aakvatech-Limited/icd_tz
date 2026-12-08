@@ -350,24 +350,27 @@ class ContainerTracker:
 			or_filters={"received_on": ("is", "not set"), "port_days": 0},
 			fields=["name", "bl_no", "discharged_on", "received_on"],
 		)
-		cargo_types = self.get_cargo_types({container.bl_no for container in containers})
+		cargo_types = get_cargo_types(self.company, {container.bl_no for container in containers})
 		for container in containers:
 			cargo_type = cargo_types.get(container.bl_no) or "Local"
 			values = get_port_storage(container, get_port_storage_bands(settings_doc, cargo_type))
 			frappe.db.set_value(DOCTYPE, container.name, {"cargo_type": cargo_type, **values})
 
-	def get_cargo_types(self, bill_numbers: set) -> dict:
-		rows = frappe.get_all(
-			"ICD Master BL",
-			filters={"company": self.company, "m_bl_no": ("in", list(bill_numbers))},
-			fields=["m_bl_no", "cargo_classification"],
-		)
-		return {row.m_bl_no: get_cargo_type(row.cargo_classification) for row in rows}
-
 	def save(self, doc):
 		# the mirror DocTypes are read-only for every role: only the tracker writes them
 		doc.flags.ignore_permissions = True
 		doc.save()
+
+
+def get_cargo_types(company: str, bill_numbers: set) -> dict:
+	"""Master B/L number to Local or Transit, from the ICD Master BL cargo classification"""
+
+	rows = frappe.get_all(
+		"ICD Master BL",
+		filters={"company": company, "m_bl_no": ("in", list(bill_numbers) or [""])},
+		fields=["m_bl_no", "cargo_classification"],
+	)
+	return {row.m_bl_no: get_cargo_type(row.cargo_classification) for row in rows}
 
 
 def get_tracked_vessel_allocations(company: str, tracking_days: int | None = None) -> list:
