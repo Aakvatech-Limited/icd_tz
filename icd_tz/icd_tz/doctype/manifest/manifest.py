@@ -17,6 +17,9 @@ from icd_tz.icd_tz.api.accounting_dimensions import (
 )
 from icd_tz.icd_tz.api.utils import get_icd_setting
 
+# the TANeSW Status a manifest row takes, in the order the dashboard shows them
+TANESW_STATUSES = ("Added", "Transferred In", "Removed", "Diverted", "Transferred Out")
+
 
 def get_sheet(workbook, seq_no):
 	suffix = f"({seq_no})"
@@ -49,8 +52,11 @@ class Manifest(Document):
 			frappe.throw("Please fill the <b>Port</b> before submitting.")
 
 	def on_submit(self):
+		from icd_tz.tanesw.manifest_sync import enqueue_mrn_updates
+
 		self.create_consignees()
 		create_dimension_records(self)
+		enqueue_mrn_updates(self.company, self.mrn)
 
 	def before_cancel(self):
 		validate_manifest_not_in_accounts(self.name)
@@ -401,11 +407,17 @@ class Manifest(Document):
 		# Count received physical units/cargo directly from Container Reception
 		received_units = frappe.db.count("Container Reception", {"manifest": self.name, "docstatus": 1})
 
-		pending_units = total_units - received_units
-		if pending_units < 0:
-			pending_units = 0
+		tanesw_counts = {status: 0 for status in TANESW_STATUSES}
+		for row in self.containers:
+			if row.tanesw_status:
+				tanesw_counts[row.tanesw_status] += 1
+
+		# a box TANeSW took off or diverted is not coming, so it is not pending
+		not_coming = tanesw_counts["Removed"] + tanesw_counts["Diverted"]
+		pending_units = max(total_units - received_units - not_coming, 0)
 
 		return {
+			"tanesw_statuses": tanesw_counts,
 			"total_containers": total_units,
 			"total_fcl": total_fcl,
 			"total_lcl": total_lcl,

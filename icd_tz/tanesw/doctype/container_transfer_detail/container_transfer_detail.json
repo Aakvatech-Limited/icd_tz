@@ -9,7 +9,10 @@
   "container_size",
   "seal_no",
   "status",
-  "transferred_on"
+  "transferred_on",
+  "manifest",
+  "manifest_update",
+  "manifest_message"
  ],
  "fields": [
   {
@@ -42,11 +45,32 @@
    "fieldtype": "Datetime",
    "label": "Transferred On",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "manifest",
+   "fieldtype": "Link",
+   "label": "Manifest",
+   "options": "Manifest",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manifest_update",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Manifest Update",
+   "options": "\nPending\nUpdated\nNo Manifest\nNot On Manifest\nAlready Received\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manifest_message",
+   "fieldtype": "Small Text",
+   "label": "Manifest Message",
+   "read_only": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 22:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "TANeSW",
  "name": "Container Transfer Detail",
