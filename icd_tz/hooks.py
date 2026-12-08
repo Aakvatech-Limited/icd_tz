@@ -254,6 +254,10 @@ scheduler_events = {
 		"55 */2 * * *": [
 			"icd_tz.tanesw.stripping_schedule.enqueue_stripping_schedule_syncs",
 		],
+		# joint inspections booked on TANeSW for our ICD, 40 past every second hour
+		"40 1-23/2 * * *": [
+			"icd_tz.tanesw.inspection_booking.enqueue_inspection_booking_syncs",
+		],
 		# stripping reports held back by a TANeSW outage
 		"5 * * * *": [
 			"icd_tz.tanesw.api.stripping_record.resend_waiting_strippings",
