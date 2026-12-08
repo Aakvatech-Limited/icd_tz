@@ -1,0 +1,149 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "declaration_no",
+  "status",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "crn",
+  "route_section",
+  "from_warehouse_code",
+  "to_warehouse_code",
+  "column_break_route",
+  "transferred_on",
+  "sync_section",
+  "last_synced"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Container No",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "declaration_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Declaration No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "route_section",
+   "fieldtype": "Section Break",
+   "label": "Route"
+  },
+  {
+   "fieldname": "from_warehouse_code",
+   "fieldtype": "Data",
+   "label": "From ICD",
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_warehouse_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "To ICD",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_route",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "transferred_on",
+   "fieldtype": "Datetime",
+   "label": "Transferred On",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "Sync"
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Container Transfer",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "search_fields": "declaration_no,mrn,crn,to_warehouse_code",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "container_no",
+ "track_changes": 1
+}

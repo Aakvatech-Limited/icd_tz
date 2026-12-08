@@ -1,0 +1,257 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tansad_no",
+  "declaration_date",
+  "declaration_mode",
+  "customs_office_code",
+  "selectivity_channel",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "crn",
+  "master_bl_no",
+  "house_bl_no",
+  "parties_section",
+  "consignee_tin",
+  "consignee_name",
+  "clearing_agent_name",
+  "column_break_parties",
+  "warehouse_code",
+  "vessel_name",
+  "voyage_no",
+  "cargo_section",
+  "goods_description",
+  "column_break_cargo",
+  "package_count",
+  "package_unit",
+  "gross_weight",
+  "net_weight",
+  "containers_section",
+  "containers",
+  "sync_section",
+  "last_synced"
+ ],
+ "fields": [
+  {
+   "fieldname": "tansad_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "TANSAD No",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "declaration_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Declaration Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "declaration_mode",
+   "fieldtype": "Data",
+   "label": "Declaration Mode",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customs_office_code",
+   "fieldtype": "Data",
+   "label": "Customs Office Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "selectivity_channel",
+   "fieldtype": "Data",
+   "label": "Selectivity Channel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "MRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "master_bl_no",
+   "fieldtype": "Data",
+   "label": "Master B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "house_bl_no",
+   "fieldtype": "Data",
+   "label": "House B/L No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parties_section",
+   "fieldtype": "Section Break",
+   "label": "Parties"
+  },
+  {
+   "fieldname": "consignee_tin",
+   "fieldtype": "Data",
+   "label": "Consignee TIN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "consignee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Consignee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "clearing_agent_name",
+   "fieldtype": "Data",
+   "label": "Clearing Agent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_parties",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "warehouse_code",
+   "fieldtype": "Data",
+   "label": "Warehouse Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vessel_name",
+   "fieldtype": "Data",
+   "label": "Vessel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voyage_no",
+   "fieldtype": "Data",
+   "label": "Voyage No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cargo_section",
+   "fieldtype": "Section Break",
+   "label": "Cargo"
+  },
+  {
+   "fieldname": "goods_description",
+   "fieldtype": "Small Text",
+   "label": "Goods Description",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cargo",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "package_count",
+   "fieldtype": "Int",
+   "label": "Package Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "package_unit",
+   "fieldtype": "Data",
+   "label": "Package Unit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gross_weight",
+   "fieldtype": "Float",
+   "label": "Gross Weight (KG)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_weight",
+   "fieldtype": "Float",
+   "label": "Net Weight (KG)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "containers_section",
+   "fieldtype": "Section Break",
+   "label": "Containers"
+  },
+  {
+   "fieldname": "containers",
+   "fieldtype": "Table",
+   "label": "Containers",
+   "options": "Customs Declaration Detail"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "Sync"
+  },
+  {
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Synced",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Customs Declaration",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "search_fields": "mrn,crn,master_bl_no,consignee_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "tansad_no",
+ "track_changes": 1
+}
