@@ -60,9 +60,9 @@
   "tanesw_tab",
   "tanesw_connection_section",
   "tanesw_base_url",
-  "tanesw_environment",
   "column_break_tanesw_connection",
   "tanesw_request_timeout",
+  "column_break_dfvv",
   "tanesw_verify_tls",
   "tanesw_token_cache_duration",
   "tanesw_login_section",
@@ -77,13 +77,12 @@
   "tanesw_switches_section",
   "enable_tanesw_read_sync",
   "enable_tanesw_write_operations",
-  "tanesw_test_mode",
-  "column_break_tanesw_switches",
   "enable_tanesw_icd_link",
+  "column_break_tanesw_switches",
   "enable_tanesw_manifest_sync",
   "enable_tanesw_anomaly_tracking",
-  "column_break_tanesw_checks",
   "enable_tanesw_reception_date_check",
+  "column_break_tanesw_checks",
   "enable_tanesw_allocation_alerts",
   "enable_tanesw_stripping_alerts",
   "enable_tanesw_inspection_alerts",
@@ -375,13 +374,6 @@
    "options": "URL"
   },
   {
-   "default": "Development",
-   "fieldname": "tanesw_environment",
-   "fieldtype": "Select",
-   "label": "Environment",
-   "options": "Development\nTest\nProduction"
-  },
-  {
    "fieldname": "column_break_tanesw_connection",
    "fieldtype": "Column Break"
   },
@@ -406,7 +398,6 @@
    "non_negative": 1
   },
   {
-   "description": "The warehouse code is the ICD Code on the first tab.",
    "fieldname": "tanesw_login_section",
    "fieldtype": "Section Break",
    "label": "Login"
@@ -461,12 +452,6 @@
    "fieldname": "enable_tanesw_write_operations",
    "fieldtype": "Check",
    "label": "Enable Write Operations"
-  },
-  {
-   "default": "0",
-   "fieldname": "tanesw_test_mode",
-   "fieldtype": "Check",
-   "label": "Test Mode (nothing sent to TANeSW)"
   },
   {
    "fieldname": "column_break_tanesw_switches",
@@ -591,11 +576,15 @@
    "fieldtype": "Small Text",
    "label": "Equipment Inspection Criteria",
    "description": "Enter the approved procedure or reference and version used by the company. Displayed on new Container Receptions."
+  },
+  {
+   "fieldname": "column_break_dfvv",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 10:39:58.047042",
+ "modified": "2026-12-07 10:56:57.593276",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",

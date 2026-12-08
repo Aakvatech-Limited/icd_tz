@@ -48,7 +48,6 @@ class TestTANeSWStrippingRecord(FrappeTestCase):
 		set_test_icd_setting(
 			{
 				"enable_tanesw_write_operations": 1,
-				"tanesw_test_mode": 0,
 				"tanesw_delivery_place_code": OUR_PLACE,
 				"tanesw_user_role": TANESW_USER_ROLE,
 			},
