@@ -5,6 +5,8 @@ from frappe.tests.utils import FrappeTestCase
 
 from icd_tz.patches.create_tanesw_user_role import TANESW_USER_ROLE
 from icd_tz.tanesw import sync
+from icd_tz.tanesw.api.client import get_read_sync_companies
+from icd_tz.tanesw.api.outage import Outage
 from icd_tz.tanesw.sync import MirrorSync
 from icd_tz.tests.utils import get_test_company, set_test_icd_setting
 
@@ -149,3 +151,41 @@ class TestTANeSWSync(FrappeTestCase):
 		self.assertTrue(frappe.has_permission("Customs Declaration", "read"))
 		self.assertFalse(frappe.has_permission("Customs Declaration", "create"))
 		self.assertFalse(frappe.has_permission("Customs Declaration", "write"))
+
+	def test_scheduled_sync_runs_for_companies_with_a_login(self):
+		set_test_icd_setting({"tanesw_id": "_TID", "tanesw_password": "_TPWD"}, self.company)
+		with patch.object(frappe, "enqueue") as enqueue:
+			sync.enqueue_allocation_syncs()
+
+		companies = [call.kwargs["company"] for call in enqueue.call_args_list]
+		self.assertIn(self.company, companies)
+
+	def test_scheduled_sync_skips_a_company_without_a_login(self):
+		set_test_icd_setting({"tanesw_id": None}, self.company)
+		self.assertNotIn(self.company, get_read_sync_companies())
+
+	def test_scheduled_sync_skips_a_paused_company(self):
+		set_test_icd_setting({"tanesw_id": "_TID", "tanesw_password": "_TPWD"}, self.company)
+		with patch.object(Outage, "is_paused", True):
+			self.assertNotIn(self.company, get_read_sync_companies())
+
+	def test_one_failing_declaration_does_not_stop_the_others(self):
+		def get_detail(client, number):
+			if number == "_TDCL_BAD":
+				raise frappe.ValidationError("TANeSW returned HTTP 500")
+			return {"trsfIcdDcla": {"content": TRANSFER}}
+
+		def search(client, page=0, **kwargs):
+			rows = [{"dclrNo": "_TDCL_BAD"}, {"dclrNo": TRANSFER["dclrNo"]}]
+			return {"trsfIcdDclaTrgtList": {"content": rows if page == 0 else []}}
+
+		with (
+			patch.object(sync, "get_transfer_detail", get_detail),
+			patch.object(sync, "search_transfers", search),
+		):
+			names = self.sync.sync_allocations("2026-11-01", "2026-11-30")
+
+		self.assertEqual(len(names), 1)
+		self.assertTrue(
+			frappe.db.exists("Error Log", {"reference_doctype": "Company", "reference_name": self.company})
+		)
