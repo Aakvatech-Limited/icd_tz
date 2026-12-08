@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "mrn",
+  "vessel_name",
+  "voyage_number",
+  "arrival_date",
+  "column_break_identity",
+  "company",
+  "delivery_place_code",
+  "last_event",
+  "send_alerts",
+  "counts_section",
+  "bl_count",
+  "container_count",
+  "column_break_counts",
+  "landed_count",
+  "declared_count",
+  "available_count",
+  "landed_checked_on",
+  "history_section",
+  "first_seen",
+  "column_break_history",
+  "last_seen",
+  "last_changed"
+ ],
+ "fields": [
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "MRN",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "vessel_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Vessel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voyage_number",
+   "fieldtype": "Data",
+   "label": "Voyage",
+   "read_only": 1
+  },
+  {
+   "fieldname": "arrival_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Arrival",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "delivery_place_code",
+   "fieldtype": "Data",
+   "label": "Delivery Place Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Last Event",
+   "options": "Baseline\nNew Allocation\nAllocation Changed\nContainers Landed",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Enable Vessel Allocation Alerts of the company's ICD Setting, set on each save; the TANeSW Notifications send only when it is set",
+   "fieldname": "send_alerts",
+   "fieldtype": "Check",
+   "label": "Send Alerts",
+   "read_only": 1
+  },
+  {
+   "fieldname": "counts_section",
+   "fieldtype": "Section Break",
+   "label": "Our Cargo"
+  },
+  {
+   "fieldname": "bl_count",
+   "fieldtype": "Int",
+   "label": "B/Ls for Us",
+   "read_only": 1
+  },
+  {
+   "fieldname": "container_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Containers for Us",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_counts",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "description": "Containers with an approved Discharge Result Report",
+   "fieldname": "landed_count",
+   "fieldtype": "Int",
+   "label": "Landed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "declared_count",
+   "fieldtype": "Int",
+   "label": "Declared to Us",
+   "read_only": 1
+  },
+  {
+   "fieldname": "available_count",
+   "fieldtype": "Int",
+   "label": "Ready to Declare",
+   "read_only": 1
+  },
+  {
+   "fieldname": "landed_checked_on",
+   "fieldtype": "Datetime",
+   "label": "Landed Checked On",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "history_section",
+   "fieldtype": "Section Break",
+   "label": "History"
+  },
+  {
+   "fieldname": "first_seen",
+   "fieldtype": "Datetime",
+   "label": "First Seen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_history",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Datetime",
+   "label": "Last Seen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_changed",
+   "fieldtype": "Datetime",
+   "label": "Last Changed",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Vessel Allocation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TANeSW User"
+  }
+ ],
+ "search_fields": "mrn,voyage_number",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vessel_name",
+ "track_changes": 0
+}
