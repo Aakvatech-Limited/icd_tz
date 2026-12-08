@@ -231,6 +231,10 @@ scheduler_events = {
 		"40 */4 * * *": [
 			"icd_tz.icd_tz.doctype.icd_container.icd_container.update_port_storage_days",
 		],
+		# every two hours, 25 past so it never meets the two hourly jobs above
+		"25 */2 * * *": [
+			"icd_tz.tanesw.api.container.enqueue_container_tracking",
+		],
 		# offset off the hour, away from the port storage job at 40 */4
 		"10 */4 * * *": [
 			"icd_tz.tanesw.api.vessel.enqueue_allocation_watches",

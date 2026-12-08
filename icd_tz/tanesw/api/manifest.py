@@ -163,6 +163,12 @@ def search_crn(client: TANeSWClient, container_no: str | None = None, bl_no: str
 	return client.get(f"{TRACKING_PATH}/srch", params)
 
 
+def get_container_history(client: TANeSWClient, crn: str, container_no: str) -> dict:
+	"""Tracking events of one container of a cargo reference, newest first"""
+
+	return client.get(f"{TRACKING_PATH}/cntr-dtl", {"srchCrn": crn, "srchCntrNo": container_no})
+
+
 def get_crn_history(client: TANeSWClient, crn: str) -> dict:
 	return client.get(f"{TRACKING_PATH}/{crn}")
 
