@@ -1,0 +1,24 @@
+name: PR label signal
+
+# GitHub blocks pull_request_target on public repositories since 2 Dec 2026, and a pull_request run
+# from a fork has a read-only token. This run only signals that a backport-to-* or promote/* label was
+# added to a merged PR; backport.yml and tag-and-promote-from-pr-label.yml then run through workflow_run.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  signal:
+    if: >
+      github.event.pull_request.merged == true && (
+        startsWith(github.event.label.name, 'backport-to-')
+        || startsWith(github.event.label.name, 'promote/')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'echo "Label $LABEL added to merged PR #$PR_NUMBER"'
+        env:
+          LABEL: ${{ github.event.label.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
