@@ -35,7 +35,10 @@ def before_validate(doc, method=None):
 
 
 def validate_no_moved_containers(doc, method=None):
-	"""A draft order or invoice cannot charge a box TANeSW took off our allocation or diverted"""
+	"""A purchase line cannot charge a box TANeSW took off our allocation or diverted
+
+	A save warns, a submit stops. It reads the synced ICD Container status, never TANeSW itself.
+	"""
 
 	containers = {item.icd_container for item in get_container_items(doc)}
 	moved = frappe.get_all(
@@ -48,13 +51,16 @@ def validate_no_moved_containers(doc, method=None):
 
 	moved_names = {row.name for row in moved}
 	rows = [str(item.idx) for item in doc.items if item.get("icd_container") in moved_names]
-	frappe.throw(
-		_("Remove rows {0}: TANeSW took these containers off our allocation or diverted them: {1}").format(
-			", ".join(rows),
-			", ".join(f"{row.container_no} ({_(row.status)})" for row in moved),
-		),
-		title=_("Container Not Coming"),
+	message = _(
+		"Remove rows {0}: TANeSW took these containers off our allocation or diverted them: {1}"
+	).format(
+		", ".join(rows),
+		", ".join(f"{row.container_no} ({_(row.status)})" for row in moved),
 	)
+	if doc.get("_action") == "submit":
+		frappe.throw(message, title=_("Container Not Coming"))
+
+	frappe.msgprint(message, title=_("Container Not Coming"), indicator="orange")
 
 
 def get_container_expense_items(company: str) -> set:
