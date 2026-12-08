@@ -1,0 +1,41 @@
+from icd_tz.tanesw.api.client import TANeSWClient
+
+STRIPPING_PATH = "/cgm/api/v1/cgme/bw/strpng"
+ALL = "All"
+
+
+def get_stripping_schedule(
+	client: TANeSWClient, date_from: str, date_to: str, page: int = 0, size: int = 100
+) -> dict:
+	params = {
+		"rgsrDtFrom": date_from,
+		"rgsrDtTo": date_to,
+		"prcssStatCd": ALL,
+		"page": page,
+		"size": size,
+	}
+	return client.get(f"{STRIPPING_PATH}/schd", params)
+
+
+def save_stripping_report(client: TANeSWClient, payload: dict) -> dict:
+	return client.post(f"{STRIPPING_PATH}/rpt", payload, is_write=True)
+
+
+def submit_stripping_report(client: TANeSWClient, payload: dict) -> dict:
+	return client.post(f"{STRIPPING_PATH}/rpt/sbmt", payload, is_write=True)
+
+
+def get_normal_bls(client: TANeSWClient, report_no: str, mrn: str) -> dict:
+	"""B/Ls TANeSW lets this stripping report take"""
+
+	return client.get(f"{STRIPPING_PATH}/nrml-bl-ppup", {"rprtNo": report_no, "mrn": mrn})
+
+
+def add_normal_bls(client: TANeSWClient, report_no: str, mrn: str, rows: list[dict]) -> dict:
+	payload = {
+		"mrn": mrn,
+		"rprtNo": report_no,
+		"prcssStatCd": ALL,
+		"strpngRsltBlRList": [{**row, "rprtNo": report_no} for row in rows],
+	}
+	return client.post(f"{STRIPPING_PATH}/nrml-bl-ppup", payload, is_write=True)
