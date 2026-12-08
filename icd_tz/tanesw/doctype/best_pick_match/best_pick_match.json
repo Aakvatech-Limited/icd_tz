@@ -1,0 +1,199 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "container_no",
+  "status",
+  "movement_order",
+  "message",
+  "column_break_identity",
+  "company",
+  "mrn",
+  "manifest",
+  "crn",
+  "carry_in_base_no",
+  "candidate_orders",
+  "transport_section",
+  "truck",
+  "trailer",
+  "column_break_transport",
+  "driver_name",
+  "driver_license",
+  "seal_no",
+  "sync_section",
+  "last_checked"
+ ],
+ "fields": [
+  {
+   "fieldname": "container_no",
+   "fieldtype": "Data",
+   "label": "Container No",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Waiting\nMatched\nNeeds Selection\nFailed",
+   "default": "Waiting",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "movement_order",
+   "fieldtype": "Link",
+   "label": "Movement Order",
+   "read_only": 1,
+   "options": "Container Movement Order",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "read_only": 1,
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "mrn",
+   "fieldtype": "Data",
+   "label": "MRN",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "manifest",
+   "fieldtype": "Link",
+   "label": "Manifest",
+   "read_only": 1,
+   "options": "Manifest"
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "CRN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "carry_in_base_no",
+   "fieldtype": "Data",
+   "label": "Carry-In Base No",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "candidate_orders",
+   "fieldtype": "Small Text",
+   "label": "Candidate Orders",
+   "read_only": 1,
+   "description": "Open Best Pick orders that fit this truck; choose one with Set on Order"
+  },
+  {
+   "fieldname": "transport_section",
+   "fieldtype": "Section Break",
+   "label": "Transport on TANeSW"
+  },
+  {
+   "fieldname": "truck",
+   "fieldtype": "Data",
+   "label": "Truck",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "trailer",
+   "fieldtype": "Data",
+   "label": "Trailer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_transport",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Driver",
+   "read_only": 1
+  },
+  {
+   "fieldname": "driver_license",
+   "fieldtype": "Data",
+   "label": "Driver License",
+   "read_only": 1
+  },
+  {
+   "fieldname": "seal_no",
+   "fieldtype": "Data",
+   "label": "Seal No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "TANeSW",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last Checked",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "TANeSW",
+ "name": "Best Pick Match",
+ "owner": "Administrator",
+ "states": [],
+ "in_create": 1,
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "container_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "truck,mrn,movement_order",
+ "description": "A truck and container TANeSW expects at our ICD, matched to its Best Pick Container Movement Order",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "role": "TANeSW User"
+  }
+ ]
+}
