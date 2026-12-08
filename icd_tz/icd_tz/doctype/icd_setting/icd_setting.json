@@ -496,7 +496,7 @@
    "depends_on": "enable_tanesw_read_sync",
    "fieldname": "enable_tanesw_allocation_alerts",
    "fieldtype": "Check",
-   "label": "Enable Vessel Allocation Alerts"
+   "label": "Enable Allocation Alerts"
   },
   {
    "fieldname": "column_break_tanesw_checks",
@@ -605,7 +605,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-03 10:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
