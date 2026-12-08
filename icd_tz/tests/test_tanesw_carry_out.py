@@ -57,7 +57,6 @@ class TestTANeSWCarryOut(FrappeTestCase):
 		set_test_icd_setting(
 			{
 				"enable_tanesw_write_operations": 1,
-				"tanesw_test_mode": 0,
 				"tanesw_delivery_place_code": OUR_PLACE,
 				"tanesw_user_role": TANESW_USER_ROLE,
 			},
@@ -159,9 +158,13 @@ class TestTANeSWCarryOut(FrappeTestCase):
 		self.assertEqual(record.status, "Failed")
 		self.assertIn("no carry-out waiting", record.message)
 
-	def test_test_mode_sends_nothing(self):
-		set_test_icd_setting({"tanesw_test_mode": 1}, self.company)
-		record = self.run_report()
+	def test_a_queued_report_is_not_sent_once_writes_are_off(self):
+		self.queue()
+		set_test_icd_setting({"enable_tanesw_write_operations": 0}, self.company)
+		record = self.get_record()
+		record.db_set("crn", CRN)
+		CarryoutSender(record.name).run()
+		record = self.get_record()
 
 		self.assertEqual(record.status, "Failed")
 		self.assertEqual(self.tanesw.sent, [])
