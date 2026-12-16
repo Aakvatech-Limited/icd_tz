@@ -17,6 +17,31 @@ def get_stripping_schedule(
 	return client.get(f"{STRIPPING_PATH}/schd", params)
 
 
+def get_stripping_reports(
+	client: TANeSWClient,
+	warehouse_code: str,
+	container_no: str,
+	date_from: str,
+	date_to: str,
+	page: int = 0,
+	size: int = 50,
+) -> dict:
+	"""Stripping reports of our warehouse for a container, as the portal's report list searches them"""
+
+	params = {
+		"page": page,
+		"size": size,
+		"rgsrDtFrom": date_from,
+		"rgsrDtTo": date_to,
+		"genItem": "cntrNo",
+		"mrn": "",
+		"cntrNo": container_no,
+		"rprtNo": "",
+		"wrhsCd": warehouse_code,
+	}
+	return client.get(f"{STRIPPING_PATH}/rpt", params)
+
+
 def save_stripping_report(client: TANeSWClient, payload: dict) -> dict:
 	return client.post(f"{STRIPPING_PATH}/rpt", payload, is_write=True)
 
