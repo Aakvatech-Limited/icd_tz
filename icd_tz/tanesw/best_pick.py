@@ -9,6 +9,7 @@ from icd_tz.tanesw.api.outage import TANeSWPaused, TANeSWUnreachable, log_error
 from icd_tz.tanesw.api.warehouse import get_carry_in_detail, get_carry_in_list
 from icd_tz.tanesw.handover_order import is_enabled as handover_orders_enabled
 from icd_tz.tanesw.handover_order import make_draft_order
+from icd_tz.tanesw.manifest_sync import get_manifest
 from icd_tz.tanesw.sync import get_content
 
 DOCTYPE = "Best Pick Match"
@@ -134,7 +135,7 @@ class BestPickMatcher:
 				**key,
 				"status": WAITING,
 				"mrn": mrn,
-				"manifest": frappe.db.get_value("Manifest", {"company": self.company, "mrn": mrn}),
+				"manifest": get_manifest(self.company, mrn),
 				"crn": carry_in.get("crn"),
 				"truck": normalise(truck.get("vhclNo")),
 				"trailer": normalise(truck.get("trlrNo")),
@@ -148,6 +149,10 @@ class BestPickMatcher:
 
 	def match(self, doc):
 		"""Waiting while no order fits; one order: set the container; several: a user chooses"""
+
+		# The Manifest often arrives after the carry-in was read: look it up again
+		if not doc.manifest:
+			doc.manifest = get_manifest(self.company, doc.mrn)
 
 		existing = frappe.db.get_value(
 			ORDER, {"manifest": doc.manifest, "container_no": doc.container_no, "docstatus": 1}
