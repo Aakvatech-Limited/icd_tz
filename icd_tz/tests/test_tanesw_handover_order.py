@@ -114,6 +114,23 @@ class TestTANeSWHandoverOrder(FrappeTestCase):
 			("_TTRUCK", "_TTRAILER", "_TDRIVER", TRANSPORTER, self.manifest, 0),
 		)
 
+	def test_a_handover_read_before_its_manifest_gets_a_draft_once_the_manifest_arrives(self):
+		mrn = frappe.db.get_value("Manifest", self.manifest, "mrn")
+		frappe.db.set_value("Manifest", self.manifest, "mrn", "_TEST-MRN-LATER")
+
+		match = self.run_match()
+
+		self.assertIn("No manifest", match.message)
+		self.assertEqual(self.get_drafts(), [])
+
+		frappe.db.set_value("Manifest", self.manifest, "mrn", mrn)
+		match = self.run_match()
+
+		self.assertEqual(self.get_drafts(), [match.movement_order])
+		self.assertEqual(
+			frappe.db.get_value("Container Movement Order", match.movement_order, "manifest"), self.manifest
+		)
+
 	def test_a_later_run_keeps_the_one_draft(self):
 		first = self.run_match().movement_order
 
