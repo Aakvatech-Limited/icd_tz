@@ -19,6 +19,7 @@ from icd_tz.icd_tz.api.utils import (
 from icd_tz.icd_tz.doctype.container.container import daily_update_date_container_stay
 from icd_tz.icd_tz.doctype.icd_container.icd_container import PENDING_STATUS, RECEIVED_STATUS
 from icd_tz.tanesw.api.carry_in import on_reception_submit
+from icd_tz.tanesw.reception_date import warn_reception_date
 
 cr = DocType("Container Reception")
 
@@ -52,6 +53,7 @@ class ContainerReception(Document):
 	def validate(self):
 		self.validate_container_no()
 		self.validate_duplicate_cr()
+		warn_reception_date(self)
 
 	def validate_container_no(self):
 		"""A best pick movement order names its container only once the driver has picked it"""
