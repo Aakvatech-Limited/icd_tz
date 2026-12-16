@@ -14,6 +14,7 @@ class TestICDSetting(FrappeTestCase):
 			"enable_tanesw_read_sync",
 			"enable_tanesw_write_operations",
 			"enable_tanesw_icd_link",
+			"enable_tanesw_handover_orders",
 			"enable_tanesw_manifest_sync",
 			"enable_tanesw_anomaly_tracking",
 			"enable_tanesw_reception_date_check",
