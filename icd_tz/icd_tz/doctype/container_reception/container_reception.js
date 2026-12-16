@@ -7,6 +7,36 @@ frappe.ui.form.on("Container Reception", {
   },
   refresh: (frm) => {
     frm.trigger("set_queries");
+    frm.trigger("show_tanesw_carry_in");
+  },
+  show_tanesw_carry_in: (frm) => {
+    // a carry-in TANeSW refused would otherwise show only in the Error Log
+    if (frm.doc.docstatus !== 1) return;
+
+    frappe.call({
+      method: "icd_tz.tanesw.api.carry_in.get_reception_status",
+      type: "GET",
+      args: { container_reception: frm.doc.name },
+      callback: (r) => {
+        const record = r.message;
+        if (
+          !record ||
+          !["Failed", "Waiting for TANeSW"].includes(record.status)
+        )
+          return;
+
+        const failed = record.status === "Failed";
+        const message = failed
+          ? __(
+              "The carry-in of this container was not reported to TANeSW: {0}. A TANeSW user can send it again from Carryin Record {1}.",
+              [frappe.utils.escape_html(record.message || ""), record.name]
+            )
+          : __(
+              "TANeSW did not answer: the carry-in of this container is sent again automatically."
+            );
+        frm.dashboard.set_headline_alert(message, failed ? "red" : "orange");
+      },
+    });
   },
   onload: (frm) => {
     if (!frm.doc.company) {
