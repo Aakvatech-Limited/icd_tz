@@ -25,6 +25,11 @@ class FakeTANeSW:
 		self.offered = [{"mblNo": row.m_bl_no, "hblNo": row.h_bl_no, "pckgUtCd": "PK"} for row in bls]
 		self.offered.append({"mblNo": "_TNOTOURS", "hblNo": MASTER_ONLY})
 		self.sent = []
+		# reports already saved at our warehouse for the container
+		self.reports = []
+
+	def get_stripping_reports(self, client, warehouse_code, container_no, date_from, date_to, **kwargs):
+		return {"bwStrpngRptList": {"content": self.reports}}
 
 	def save_stripping_report(self, client, payload):
 		self.sent.append(("save", payload))
@@ -63,6 +68,7 @@ class TestTANeSWStrippingRecord(FrappeTestCase):
 		frappe.db.delete(DOCTYPE, {"container_unpacking": self.unpacking.name})
 		self.tanesw = FakeTANeSW(self.make_record_rows())
 		for method in (
+			"get_stripping_reports",
 			"save_stripping_report",
 			"get_normal_bls",
 			"add_normal_bls",
@@ -122,6 +128,31 @@ class TestTANeSWStrippingRecord(FrappeTestCase):
 		self.assertEqual(len(added), len(record.bls))
 		self.assertNotIn("_TNOTOURS", [row["mblNo"] for row in added])
 		self.assertEqual(submitted["rprtNo"], REPORT_NO)
+
+	def test_a_report_a_lost_answer_left_is_used_not_saved_again(self):
+		self.tanesw.reports = [{"rprtNo": REPORT_NO, "mrn": MRN, "prcssStatCd": "A01"}]
+
+		record = self.run_report()
+
+		self.assertEqual((record.status, record.report_no), ("Reported", REPORT_NO))
+		self.assertEqual([step for step, _ in self.tanesw.sent], ["add", "submit"])
+
+	def test_a_report_tanesw_already_has_is_not_sent_again(self):
+		self.tanesw.reports = [{"rprtNo": REPORT_NO, "mrn": MRN, "prcssStatCd": "A04"}]
+
+		record = self.run_report()
+
+		self.assertEqual((record.status, record.report_no), ("Reported", REPORT_NO))
+		self.assertIn("already has", record.message)
+		self.assertEqual(self.tanesw.sent, [])
+
+	def test_a_report_of_another_mrn_is_not_used(self):
+		self.tanesw.reports = [{"rprtNo": "_TSTR99", "mrn": "_TOTHERMRN", "prcssStatCd": "A01"}]
+
+		record = self.run_report()
+
+		self.assertEqual(record.report_no, REPORT_NO)
+		self.assertEqual([step for step, _ in self.tanesw.sent], ["save", "add", "submit"])
 
 	def test_failure_is_kept_and_logged(self):
 		self.tanesw.offered = [{"mblNo": "_TNOTOURS", "hblNo": MASTER_ONLY}]
