@@ -78,6 +78,7 @@
   "enable_tanesw_read_sync",
   "enable_tanesw_write_operations",
   "enable_tanesw_icd_link",
+  "enable_tanesw_handover_orders",
   "enable_tanesw_reception_date_check",
   "column_break_tanesw_switches",
   "enable_tanesw_manifest_sync",
@@ -467,6 +468,14 @@
   },
   {
    "default": "0",
+   "depends_on": "enable_tanesw_icd_link",
+   "description": "When no Best Pick order fits a truck the terminal handed a container to, make a draft Movement Order from the handover for a clerk to complete and submit",
+   "fieldname": "enable_tanesw_handover_orders",
+   "fieldtype": "Check",
+   "label": "Create Draft Movement Orders at Handover"
+  },
+  {
+   "default": "0",
    "fieldname": "enable_tanesw_manifest_sync",
    "fieldtype": "Check",
    "label": "Enable Manifest Sync"
@@ -599,7 +608,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 15:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",
