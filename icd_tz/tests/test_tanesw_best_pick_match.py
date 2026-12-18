@@ -123,6 +123,23 @@ class TestBestPickMatch(FrappeTestCase):
 
 		self.assertEqual(self.run_match().movement_order, order)
 
+	def test_a_carry_in_read_before_its_manifest_matches_once_the_manifest_arrives(self):
+		# the carry-in is read while the MRN has no Manifest yet
+		frappe.db.set_value("Manifest", self.manifest, "mrn", "_TEST-MRN-LATER")
+		match = self.run_match()
+
+		self.assertEqual((match.status, match.manifest), ("Waiting", None))
+		self.assertIn("No manifest", match.message)
+
+		# the Manifest of the MRN arrives
+		frappe.db.set_value("Manifest", self.manifest, "mrn", MRN)
+		order = self.make_order()
+		match = self.run_match()
+
+		self.assertEqual(
+			(match.status, match.manifest, match.movement_order), ("Matched", self.manifest, order)
+		)
+
 	def test_several_orders_wait_for_a_user_and_never_take_the_oldest(self):
 		first, second = self.make_order(), self.make_order()
 
