@@ -12,6 +12,7 @@ from icd_tz.tests.utils import get_test_company, set_test_icd_setting
 OUR_PLACE = "_TICD01"
 CRN = "_TCRN01"
 BASE_NO = "_TCRI01"
+VESSEL_CRN, VESSEL_BASE_NO = "_TCRN00", "_TCRI00"
 
 
 class FakeTANeSW:
@@ -19,14 +20,33 @@ class FakeTANeSW:
 
 	def __init__(self):
 		self.sent = []
+		self.read = []
+		# by container, as before; by_vehicle puts the carry-in under the vessel's CRN with truck rows
+		self.by_vehicle = None
 
 	def get_carry_in_list(self, client, **kwargs):
-		return {"wrhsCriList": {"content": [{"crn": CRN, "criBaseNo": BASE_NO, "wrhsCd": OUR_PLACE}]}}
+		if not self.by_vehicle:
+			return {"wrhsCriList": {"content": [{"crn": CRN, "criBaseNo": BASE_NO, "wrhsCd": OUR_PLACE}]}}
+
+		if kwargs.get("crn"):
+			return {"wrhsCriList": {"content": []}}
+
+		return {
+			"wrhsCriList": {
+				"content": [
+					{"crn": "_TCRN99", "criBaseNo": "_TOTHER", "wrhsCd": "_TOTHERICD"},
+					{"crn": VESSEL_CRN, "criBaseNo": VESSEL_BASE_NO, "wrhsCd": OUR_PLACE},
+				]
+			}
+		}
 
 	def get_carry_in_detail(self, client, crn, warehouse_code, base_no):
-		return {
-			"wrhsCriImp": {"content": {"criBaseNo": base_no, "wrhsCd": warehouse_code, "aprvDt": "20261201"}}
-		}
+		self.read.append((crn, base_no))
+		detail = {"criBaseNo": base_no, "wrhsCd": warehouse_code, "aprvDt": "20261201"}
+		if self.by_vehicle:
+			detail.update(self.by_vehicle)
+
+		return {"wrhsCriImp": {"content": detail}}
 
 	def validate_carry_in_container(self, client, warehouse_code, container_no, crn=""):
 		return {"wrhsCriImpCntrDtl": {"content": {"cntrNo": container_no, "cntrSizeCd": "22G1"}}}
@@ -111,6 +131,97 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		self.assertEqual(registered["criCntrRList"][0]["cntrNo"], self.reception.container_no)
 		self.assertEqual(submitted["criBaseNo"], BASE_NO)
 		self.assertEqual(submitted["aprvDt"], "2026-12-01")
+
+	def by_vehicle(self, unit="V", status=None):
+		self.truck_row = {
+			"vhclNo": "_TTRUCK",
+			"trlrNo": "_TTRAILER",
+			"drvrLcneNo": "_TLIC01",
+			"cntrInfo": f"_TOTHER0000001 (22G1), {self.reception.container_no} (45G1, _TSEAL)",
+			"prcssStatCd": status,
+		}
+		self.tanesw.by_vehicle = {
+			"crioPrcssUtCd": unit,
+			"wrhsCriVhclList": [
+				{"vhclNo": "_TOTHERTRUCK", "cntrInfo": "_TOTHER0000002 (22G1)"},
+				self.truck_row,
+			],
+		}
+
+	def test_container_unit_is_reported_in_the_container_list(self):
+		self.run_report()
+
+		(_, registered), (_, submitted) = self.tanesw.sent
+		self.assertEqual(registered["crioPrcssUtCd"], "C")
+		self.assertNotIn("criVhclRList", registered)
+		self.assertEqual(submitted["crioPrcssUtCd"], "C")
+
+	def test_vehicle_unit_reports_the_truck_row_tanesw_gave(self):
+		self.by_vehicle()
+
+		record = self.run_report()
+
+		self.assertEqual(record.status, "Reported")
+		self.assertEqual((record.crn, record.cri_base_no), (VESSEL_CRN, VESSEL_BASE_NO))
+		(_, registered), (_, submitted) = self.tanesw.sent
+		self.assertEqual(registered["criVhclRList"], [self.truck_row])
+		self.assertNotIn("criCntrRList", registered)
+		self.assertEqual(
+			(submitted["crn"], submitted["criBaseNo"], submitted["crioPrcssUtCd"]),
+			(VESSEL_CRN, VESSEL_BASE_NO, "V"),
+		)
+
+	def test_the_best_pick_match_names_the_carry_in(self):
+		self.by_vehicle()
+		frappe.get_doc(
+			{
+				"doctype": "Best Pick Match",
+				"company": self.company,
+				"carry_in_base_no": VESSEL_BASE_NO,
+				"crn": VESSEL_CRN,
+				"mrn": frappe.db.get_value("Manifest", self.reception.manifest, "mrn"),
+				"container_no": self.reception.container_no,
+				"status": "Matched",
+			}
+		).insert(ignore_permissions=True)
+
+		record = self.run_report()
+
+		self.assertEqual(record.status, "Reported")
+		self.assertEqual(self.tanesw.read, [(VESSEL_CRN, VESSEL_BASE_NO)])
+
+	def test_a_truck_row_already_reported_is_not_sent_again(self):
+		self.by_vehicle(status="D06")
+
+		record = self.run_report()
+
+		self.assertEqual(record.status, "Failed")
+		self.assertEqual(self.tanesw.sent, [])
+
+	def test_a_carry_in_by_bl_is_left_to_the_portal(self):
+		self.by_vehicle(unit="B")
+
+		record = self.run_report()
+
+		self.assertEqual(record.status, "Failed")
+		self.assertIn("TANeSW portal", record.message)
+		self.assertEqual(self.tanesw.sent, [])
+
+	def test_the_reception_shows_a_failed_report(self):
+		self.by_vehicle(unit="B")
+		record = self.run_report()
+
+		status = carry_in.get_reception_status(self.reception.name)
+
+		self.assertEqual((status.name, status.status), (record.name, "Failed"))
+		self.assertIn("TANeSW portal", status.message)
+
+	def test_the_report_status_needs_read_access_to_the_reception(self):
+		self.run_report()
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		self.assertRaises(frappe.PermissionError, carry_in.get_reception_status, self.reception.name)
 
 	def test_failure_is_kept_and_logged(self):
 		with patch.object(
