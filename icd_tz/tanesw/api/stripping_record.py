@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import add_days, cint, now_datetime, nowdate
 
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.tanesw.api.carry_sender import CarrySender
@@ -8,6 +8,7 @@ from icd_tz.tanesw.api.client import TANeSWClient
 from icd_tz.tanesw.api.stripping import (
 	add_normal_bls,
 	get_normal_bls,
+	get_stripping_reports,
 	save_stripping_report,
 	submit_stripping_report,
 )
@@ -19,6 +20,10 @@ RESULT = "cgmeStrpngRsltMDto"
 CONTAINER_STRIPPING = "C"
 # a B/L TANeSW lists with no house bill
 MASTER_ONLY = "SIMPLE"
+# TANeSW's statuses of a report the ICD can still change: saved, or sent back
+OPEN_STATUSES = ("", "A01", "A05", "D09")
+# a report saved before is searched from this many days before the stripping date
+REPORT_SEARCH_DAYS = 7
 
 
 def on_unpacking_submit(doc):
@@ -66,6 +71,23 @@ class StrippingSender(CarrySender):
 		crn = self.record.crn or self.get_scheduled_crn() or self.get_crn()
 		header = self.get_header(crn)
 		if not self.record.report_no:
+			# an answer lost on the way back may have left a report on TANeSW: never save a second one
+			saved = self.get_saved_report()
+			if saved and (saved.get("prcssStatCd") or "") not in OPEN_STATUSES:
+				return self.save(
+					status="Reported",
+					crn=crn,
+					report_no=saved.get("rprtNo"),
+					reported_on=now_datetime(),
+					message=_(
+						"TANeSW already has stripping report {0} (status {1}): nothing was sent again"
+					).format(saved.get("rprtNo"), saved.get("prcssStatCd")),
+				)
+
+			if saved:
+				self.save(crn=crn, report_no=saved.get("rprtNo"))
+
+		if not self.record.report_no:
 			report_no = get_result(save_stripping_report(self.client, header)).get("rprtNo")
 			if not report_no:
 				frappe.throw(_("TANeSW saved the stripping report without a number"), title=_("No Report No"))
@@ -84,6 +106,28 @@ class StrippingSender(CarrySender):
 			submission_response=frappe.as_json(response),
 			reported_on=now_datetime(),
 			message=None,
+		)
+
+	def get_saved_report(self) -> dict | None:
+		"""A stripping report of this container and MRN already saved at our warehouse"""
+
+		rows = get_rows(
+			get_stripping_reports(
+				self.client,
+				self.our_warehouse_code,
+				self.record.container_no,
+				date_from=str(add_days(self.record.stripping_date, -REPORT_SEARCH_DAYS)),
+				date_to=nowdate(),
+			).get("bwStrpngRptList")
+		)
+		mrn = (self.record.mrn or "").upper()
+		return next(
+			(
+				row
+				for row in rows
+				if row.get("rprtNo") and (not row.get("mrn") or row.get("mrn").upper() == mrn)
+			),
+			None,
 		)
 
 	def get_scheduled_crn(self) -> str | None:

@@ -223,6 +223,57 @@ class TestTANeSWCarryIn(FrappeTestCase):
 
 		self.assertRaises(frappe.PermissionError, carry_in.get_reception_status, self.reception.name)
 
+	def test_a_lost_register_answer_does_not_register_again(self):
+		self.by_vehicle()
+
+		def lost(client, payload):
+			# TANeSW saved the row, but its answer never came back
+			self.truck_row["prcssStatCd"] = "A01"
+			raise TANeSWUnreachable("TANeSW did not answer")
+
+		with patch.object(carry_in, "register_carry_in", lost):
+			record = self.run_report()
+		self.assertEqual((record.status, record.cri_base_no), ("Waiting for TANeSW", VESSEL_BASE_NO))
+
+		CarryinSender(record.name).run()
+
+		self.assertEqual(self.get_record().status, "Reported")
+		self.assertEqual([step for step, _ in self.tanesw.sent], ["submit"])
+
+	def test_a_lost_submit_answer_is_reported_without_sending_again(self):
+		self.by_vehicle()
+
+		def lost(client, payload):
+			# TANeSW took the submit, but its answer never came back
+			self.truck_row["prcssStatCd"] = "A04"
+			raise TANeSWUnreachable("TANeSW did not answer")
+
+		with patch.object(carry_in, "submit_carry_in", lost):
+			record = self.run_report()
+		self.assertEqual(record.status, "Waiting for TANeSW")
+
+		CarryinSender(record.name).run()
+
+		record = self.get_record()
+		self.assertEqual(record.status, "Reported")
+		self.assertIn("already has", record.message)
+		self.assertEqual([step for step, _ in self.tanesw.sent], ["register"])
+
+	def test_a_returned_row_is_registered_again(self):
+		self.by_vehicle()
+
+		def refused(client, payload):
+			raise frappe.ValidationError("TANeSW returned HTTP 500")
+
+		with patch.object(carry_in, "register_carry_in", refused):
+			record = self.run_report()
+		self.truck_row["prcssStatCd"] = "D09"
+
+		CarryinSender(record.name).run()
+
+		self.assertEqual(self.get_record().status, "Reported")
+		self.assertEqual([step for step, _ in self.tanesw.sent], ["register", "submit"])
+
 	def test_failure_is_kept_and_logged(self):
 		with patch.object(
 			carry_in, "get_carry_in_list", lambda client, **kwargs: {"wrhsCriList": {"content": []}}
