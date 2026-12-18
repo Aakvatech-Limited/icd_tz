@@ -24,6 +24,8 @@ UNIT_LIST = {CONTAINER_UNIT: "criCntrRList", VEHICLE_UNIT: "criVhclRList"}
 UNIT_NAMES = {"B": "B/L", "I": "item"}
 # truck rows the portal still lets the ICD report: not reported yet, or sent back
 OPEN_ROW_STATUSES = ("", "A01", "A05", "D09")
+# TANeSW's status of a row saved by the ICD and not submitted yet
+REGISTERED = "A01"
 CONTAINER_NO = re.compile(r"[A-Z]{4}\d{7}")
 # a carry-in waiting by vehicle is searched this far back from today
 SEARCH_DAYS = 14
@@ -87,6 +89,8 @@ class CarryinSender(CarrySender):
 	label = "carry-in"
 
 	def report(self):
+		# a carry-in already named on the record was written to before: TANeSW may hold more than we know
+		retry = bool(self.record.cri_base_no)
 		waiting = self.get_waiting_carry_in()
 		crn = waiting.get("crn")
 		warehouse_code = waiting.get("wrhsCd") or self.our_warehouse_code
@@ -96,6 +100,25 @@ class CarryinSender(CarrySender):
 		header = {**waiting, **(header or {}), "crn": crn}
 		# the unit TANeSW gave the carry-in; one without a unit is reported by container, as before
 		header["crioPrcssUtCd"] = header.get("crioPrcssUtCd") or CONTAINER_UNIT
+		# named before anything is sent, so a retry reads this carry-in instead of searching again
+		self.record.update(
+			{"crn": crn, "cri_base_no": header.get("criBaseNo"), "warehouse_code": warehouse_code}
+		)
+
+		# an answer lost on the way back: TANeSW's own status of the row says what it already has
+		row_status = get_row_status(header, self.record.container_no)
+		if row_status not in OPEN_ROW_STATUSES:
+			return self.save(
+				status="Reported",
+				reported_on=now_datetime(),
+				message=_("TANeSW already has this carry-in (status {0}): nothing was sent again").format(
+					row_status
+				),
+			)
+
+		if retry and row_status == REGISTERED:
+			self.record.is_registered = 1
+
 		if not self.record.is_registered:
 			register_carry_in(self.client, {**header, **self.get_unit_rows(header, warehouse_code)})
 			# kept even when the submit fails, so a resend does not register the row twice
@@ -156,7 +179,10 @@ class CarryinSender(CarrySender):
 		"""
 
 		waiting = (
-			self.get_best_pick_carry_in() or self.get_container_carry_in() or self.get_vehicle_carry_in()
+			self.get_known_carry_in()
+			or self.get_best_pick_carry_in()
+			or self.get_container_carry_in()
+			or self.get_vehicle_carry_in()
 		)
 		if not waiting:
 			frappe.throw(
@@ -167,6 +193,18 @@ class CarryinSender(CarrySender):
 			)
 
 		return waiting
+
+	def get_known_carry_in(self) -> dict | None:
+		"""The carry-in an earlier try of this record wrote to, whatever its report status now"""
+
+		if not (self.record.crn and self.record.cri_base_no):
+			return None
+
+		return {
+			"crn": self.record.crn,
+			"criBaseNo": self.record.cri_base_no,
+			"wrhsCd": self.record.warehouse_code or self.our_warehouse_code,
+		}
 
 	def get_best_pick_carry_in(self) -> dict | None:
 		match = frappe.db.get_value(
@@ -238,6 +276,20 @@ class CarryinSender(CarrySender):
 			"drvrLcneNo": self.record.driver_license,
 			"sealNo1": self.record.seal_no,
 		}
+
+
+def get_row_status(header: dict, container_no: str) -> str:
+	"""TANeSW's status of the container's row on the carry-in: empty while nothing is registered"""
+
+	for row in header.get("wrhsCriVhclList") or []:
+		if container_no in CONTAINER_NO.findall((row.get("cntrInfo") or "").upper()):
+			return row.get("prcssStatCd") or ""
+
+	for row in header.get("wrhsCriCntrList") or []:
+		if (row.get("cntrNo") or "").upper() == container_no:
+			return row.get("prcssStatCd") or ""
+
+	return ""
 
 
 def get_truck_row(header: dict, container_no: str) -> dict | None:
