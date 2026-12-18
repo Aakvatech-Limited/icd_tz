@@ -11,6 +11,15 @@
   },
   {
    "card": "Pending Inspections"
+  },
+  {
+   "card": "Completed Equipment Assessments"
+  },
+  {
+   "card": "Mandatory Equipment Assessments Waived"
+  },
+  {
+   "card": "Receptions with Recorded Defects"
   }
  ],
  "charts": [
@@ -29,6 +38,10 @@
   {
    "chart": "Gate Pass Issued Trend",
    "width": "Full"
+  },
+  {
+   "chart": "Equipment Assessment Trend",
+   "width": "Full"
   }
  ],
  "creation": "2026-02-20 11:14:41.513493",
@@ -38,7 +51,7 @@
  "idx": 0,
  "is_default": 0,
  "is_standard": 1,
- "modified": "2026-02-20 14:29:17.116576",
+ "modified": "2026-12-04 07:46:11.218882",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD TZ Operations",

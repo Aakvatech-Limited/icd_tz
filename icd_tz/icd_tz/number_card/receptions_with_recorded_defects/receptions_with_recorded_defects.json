@@ -1,0 +1,22 @@
+{
+ "creation": "2026-02-18 09:43:05.606116",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Container Reception",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Container Reception\",\"docstatus\",\"=\",1,false],[\"Container Reception\",\"equipment_defect_count\",\">\",0,false]]",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Receptions with Recorded Defects",
+ "modified": "2026-02-18 09:46:27.942780",
+ "modified_by": "Administrator",
+ "module": "Icd Tz",
+ "name": "Receptions with Recorded Defects",
+ "owner": "Administrator",
+ "show_full_number": 1,
+ "show_percentage_stats": 0,
+ "stats_time_interval": "Daily",
+ "type": "Document Type"
+}
