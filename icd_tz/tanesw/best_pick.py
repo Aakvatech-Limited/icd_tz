@@ -7,6 +7,8 @@ from frappe.utils import add_days, cint, now_datetime, nowdate
 from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows, get_read_sync_companies
 from icd_tz.tanesw.api.outage import TANeSWPaused, TANeSWUnreachable, log_error
 from icd_tz.tanesw.api.warehouse import get_carry_in_detail, get_carry_in_list
+from icd_tz.tanesw.handover_order import is_enabled as handover_orders_enabled
+from icd_tz.tanesw.handover_order import make_draft_order
 from icd_tz.tanesw.manifest_sync import get_manifest
 from icd_tz.tanesw.sync import get_content
 
@@ -162,6 +164,9 @@ class BestPickMatcher:
 			return save(doc, WAITING, message=_("No manifest for MRN {0} yet").format(doc.mrn))
 
 		candidates = get_candidates(doc)
+		if not candidates and handover_orders_enabled(self.company):
+			return self.make_draft_order(doc)
+
 		if not candidates:
 			return save(
 				doc,
@@ -180,6 +185,26 @@ class BestPickMatcher:
 			)
 
 		set_container(doc, candidates[0])
+
+	def make_draft_order(self, doc):
+		"""No order fits the truck: a draft from the handover, which a clerk completes and submits"""
+
+		row = get_manifest_row(doc.manifest, doc.container_no)
+		if not row:
+			draft = frappe.db.get_value(
+				ORDER, {"manifest": doc.manifest, "container_no": doc.container_no, "docstatus": 0}
+			)
+			if not draft:
+				return save(
+					doc,
+					FAILED,
+					message=_(
+						"Container {0} is not on manifest {1}, or it already has a Movement Order"
+					).format(doc.container_no, doc.manifest),
+				)
+
+		order, message = make_draft_order(doc, row or {})
+		return save(doc, WAITING, movement_order=order, candidate_orders=None, message=message)
 
 
 def get_candidates(doc) -> list[str]:
