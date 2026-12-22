@@ -8,7 +8,7 @@ at Container Reception.
 import re
 
 import frappe
-from frappe.utils import now, nowdate
+from frappe.utils import cstr, now, nowdate
 
 # Accounting Dimension fieldname is scrub(document_type)
 DIMENSIONS = {"ICD Container": "icd_container", "ICD Master BL": "icd_master_bl"}
@@ -97,18 +97,32 @@ def get_bl_consignees(manifest_doc) -> dict:
 		if row.m_bl_no in consignees:
 			continue
 
-		consignees[row.m_bl_no] = row.consignee_name if row.consignee_name in known else None
+		consignees[row.m_bl_no] = known.get(get_consignee_key(row.consignee_name))
 
 	return consignees
 
 
-def get_existing_consignees(names) -> set:
-	"""Consignee records that already exist, resolved in one query"""
+def get_consignee_key(name) -> str:
+	"""A consignee name as the database compares it: case and spacing do not matter"""
 
+	return " ".join(cstr(name).split()).casefold()
+
+
+def get_existing_consignees(names) -> dict:
+	"""Consignee records that already exist, resolved in one query: the stored name by its key
+
+	The database finds a name whatever its case, so a manifest that spells one consignee in two
+	cases, or with a line break at the end, must not create it twice.
+	"""
+
+	names = {cstr(name).strip() for name in names if cstr(name).strip()}
 	if not names:
-		return set()
+		return {}
 
-	return set(frappe.get_all("Consignee", filters={"name": ["in", list(names)]}, pluck="name"))
+	return {
+		get_consignee_key(name): name
+		for name in frappe.get_all("Consignee", filters={"name": ["in", list(names)]}, pluck="name")
+	}
 
 
 def create_master_bls(manifest_doc, consignees: dict) -> dict:
