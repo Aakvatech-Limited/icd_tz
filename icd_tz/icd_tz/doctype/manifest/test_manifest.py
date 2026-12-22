@@ -6,6 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from icd_tz.icd_tz.api.accounting_dimensions import get_bl_consignees
 from icd_tz.icd_tz.doctype.manifest.manifest import get_clean_phone
 from icd_tz.tests.utils import create_manifest, get_test_company
 
@@ -163,3 +164,46 @@ class TestConsigneePhone(IntegrationTestCase):
 		manifest.create_consignees()
 
 		self.assertEqual(frappe.db.get_value("Consignee", self.CONSIGNEE, "consignee_tel"), "+255715722625")
+
+
+class TestConsigneeSpelling(FrappeTestCase):
+	"""One consignee spelt in two cases, or with a line break, is one Consignee: the database sees one name"""
+
+	CONSIGNEE = "_TEST CASE CONSIGNEE PLOT NO.1"
+
+	def setUp(self):
+		frappe.db.delete("Consignee", {"consignee_name": self.CONSIGNEE})
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def make_manifest(self, *spellings):
+		manifest = frappe.new_doc("Manifest")
+		for index, name in enumerate(spellings):
+			manifest.append("master_bl", {"m_bl_no": f"_TBL{index}", "consignee_name": name})
+		return manifest
+
+	def test_two_cases_in_one_manifest_make_one_consignee(self):
+		manifest = self.make_manifest(self.CONSIGNEE, "_Test Case Consignee plot no.1")
+
+		manifest.create_consignees()
+
+		self.assertEqual(frappe.db.count("Consignee", {"consignee_name": self.CONSIGNEE}), 1)
+
+	def test_a_consignee_saved_in_another_case_is_not_created_again(self):
+		self.make_manifest(self.CONSIGNEE).create_consignees()
+
+		self.make_manifest("_test case consignee plot no.1", self.CONSIGNEE + "\n").create_consignees()
+
+		self.assertEqual(frappe.db.count("Consignee", {"consignee_name": self.CONSIGNEE}), 1)
+
+	def test_a_line_break_is_not_kept_in_the_consignee_name(self):
+		self.make_manifest(self.CONSIGNEE + "\n").create_consignees()
+
+		self.assertTrue(frappe.db.exists("Consignee", self.CONSIGNEE))
+
+	def test_every_spelling_links_to_the_saved_consignee(self):
+		manifest = self.make_manifest(self.CONSIGNEE, "_Test Case Consignee plot no.1", self.CONSIGNEE + "\n")
+		manifest.create_consignees()
+
+		self.assertEqual(set(get_bl_consignees(manifest).values()), {self.CONSIGNEE})
