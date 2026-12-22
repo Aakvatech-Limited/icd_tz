@@ -13,6 +13,7 @@ from icd_tz.tests.utils import get_test_company, get_test_icd_setting, set_test_
 OUR_PLACE = "_TICD01"
 MRN = "_TMRN01"
 CRN = "_TCRN01"
+OTHER_CRN = "_TCRN99"
 BOX = "_TBOX0000001"
 OTHER_BOX = "_TBOX0000002"
 TEST_USER = "tanesw-containers@example.com"
@@ -41,16 +42,30 @@ class FakeTANeSW:
 		self.events = [DISCHARGE]
 		self.event_code = "B21"
 		self.history_calls = 0
+		self.crn_detail_calls = 0
 		self.boxes = [BOX]
+		# a manifest of another country has a B/L of the same number
+		self.bl_shared = False
 
 	def get_bills_for_delivery_place(self, client, mrn, delivery_place_code):
 		return [{"mblNo": "_TBL01", "crn": CRN, "cntrCnt": 1}] if mrn == MRN else []
 
-	def search_crn(self, client, container_no=None, bl_no=None):
-		items = [
+	def get_items(self) -> list[dict]:
+		return [
 			{"cntrNo": box, "cntrSizeCd": "22G1", "cagTrkngPrcssCd": self.event_code} for box in self.boxes
 		]
-		return {"trkngDtl": {"content": [{"crn": CRN, "blCntrLst": items}]}}
+
+	def search_crn(self, client, container_no=None, bl_no=None):
+		if self.bl_shared:
+			# TANeSW then gives one row per manifest, with no containers in either
+			return {
+				"trkngDtl": {"content": [{"crn": CRN, "blCntrLst": []}, {"crn": OTHER_CRN, "blCntrLst": []}]}
+			}
+		return {"trkngDtl": {"content": [{"crn": CRN, "blCntrLst": self.get_items()}]}}
+
+	def get_crn_history(self, client, crn):
+		self.crn_detail_calls += 1
+		return {"trkngDtl": {"content": {"crn": crn, "blCntrLst": self.get_items() if crn == CRN else []}}}
 
 	def get_container_history(self, client, crn, container_no):
 		self.history_calls += 1
@@ -141,7 +156,12 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.allocation = self.make_vessel_allocation(MRN, add_days(nowdate(), -12))
 
 		self.tanesw = FakeTANeSW()
-		for name in ("get_bills_for_delivery_place", "search_crn", "get_container_history"):
+		for name in (
+			"get_bills_for_delivery_place",
+			"search_crn",
+			"get_crn_history",
+			"get_container_history",
+		):
 			patcher = patch.object(container, name, getattr(self.tanesw, name))
 			patcher.start()
 			self.addCleanup(patcher.stop)
@@ -194,6 +214,29 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 		self.assertEqual(record.crn, CRN)
 		self.assertEqual(record.vessel_allocation, self.allocation.name)
 		self.assertEqual(record.container_size, "22G1")
+
+	def test_bl_number_shared_with_another_manifest_is_still_tracked(self):
+		self.tanesw.bl_shared = True
+
+		self.run_tracker()
+
+		record = self.get_container()
+		self.assertEqual(record.status, "At Terminal")
+		self.assertEqual(record.crn, CRN)
+		self.assertEqual(record.vessel_allocation, self.allocation.name)
+
+	def test_shared_bl_container_is_not_removed_on_the_next_run(self):
+		self.tanesw.bl_shared = True
+		self.run_tracker()
+		self.run_tracker()
+
+		self.assertFalse(frappe.db.exists("Container Reallocation", {"container_no": BOX}))
+		self.assertEqual(frappe.db.count(DOCTYPE, {"mrn": MRN, "container_no": BOX}), 1)
+
+	def test_crn_detail_is_read_only_when_the_search_lists_no_containers(self):
+		self.run_tracker()
+
+		self.assertEqual(self.tanesw.crn_detail_calls, 0)
 
 	def test_history_is_read_again_only_when_the_event_changes(self):
 		self.run_tracker()
