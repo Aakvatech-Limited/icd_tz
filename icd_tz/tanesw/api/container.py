@@ -7,7 +7,12 @@ from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.icd_tz.doctype.icd_container.icd_container import get_port_storage_setting
 from icd_tz.tanesw.api.client import TANeSWClient, get_read_sync_companies
 from icd_tz.tanesw.api.declaration_change import is_removed_by_our_change
-from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_container_history, search_crn
+from icd_tz.tanesw.api.manifest import (
+	get_bills_for_delivery_place,
+	get_container_history,
+	get_crn_history,
+	search_crn,
+)
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 
 DOCTYPE = "TANeSW Container"
@@ -183,14 +188,31 @@ class ContainerTracker:
 			if not bill.get("mblNo") or not cint(bill.get("cntrCnt")):
 				continue
 
-			for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl")):
-				if bill.get("crn") and row.get("crn") != bill["crn"]:
-					continue
-
-				for item in row.get("blCntrLst") or []:
-					seen.add(self.track_container(allocation, bill, row["crn"], item, is_first_run))
+			for crn, item in self.get_bill_containers(bill):
+				seen.add(self.track_container(allocation, bill, crn, item, is_first_run))
 
 		self.record_removals(allocation, seen)
+
+	def get_bill_containers(self, bill: dict) -> list[tuple[str, dict]]:
+		"""The cargo reference and container of each container of one of our B/Ls
+
+		The B/L search lists the containers. When a manifest of another country has a B/L of the same
+		number, it returns one row per manifest without containers: ours are then read from the detail of
+		our cargo reference.
+		"""
+
+		crn = bill.get("crn")
+		containers = [
+			(row["crn"], item)
+			for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl"))
+			if not crn or row.get("crn") == crn
+			for item in row.get("blCntrLst") or []
+		]
+		if containers or not crn:
+			return containers
+
+		detail = (get_crn_history(self.client, crn) or {}).get("trkngDtl") or {}
+		return [(crn, item) for item in (detail.get("content") or {}).get("blCntrLst") or []]
 
 	def track_container(self, allocation, bill: dict, crn: str, item: dict, is_first_run: bool) -> str:
 		"""Returns the container number. A container new on a vessel seen before, or back on our B/Ls, is added"""
