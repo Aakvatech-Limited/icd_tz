@@ -14,6 +14,7 @@ from icd_tz.tanesw.api.manifest import (
 	search_crn,
 )
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
+from icd_tz.tanesw.manifest_sync import ROW_TABLES, get_manifest
 
 DOCTYPE = "TANeSW Container"
 DISCHARGED, DECLARED, GATE_OUT, CARRY_IN = "B21", "F03", "C61", "C03"
@@ -246,7 +247,9 @@ class ContainerTracker:
 		container = self.get_container(allocation.mrn, container_no)
 		# a document built from a dict has no __islocal, so is_new() is false for it
 		is_new = not container.name
-		is_added = (is_new and not is_first_run) or cint(container.is_reallocated)
+		is_added = (
+			is_new and not is_first_run and not self.is_on_manifest(allocation.mrn, container_no)
+		) or cint(container.is_reallocated)
 		event_code = item.get("cagTrkngPrcssCd")
 		if not (is_new or is_added) and (
 			container.tracking_complete or (event_code and event_code == container.last_event_code)
@@ -272,6 +275,17 @@ class ContainerTracker:
 			self.record_change(container, "Added")
 
 		return container_no
+
+	def is_on_manifest(self, mrn: str, container_no: str) -> bool:
+		"""On the vessel's Manifest already: a container the tracker had not found before, not one TANeSW added"""
+
+		manifest = get_manifest(self.company, mrn)
+		return bool(manifest) and any(
+			frappe.db.exists(
+				table, {"parenttype": "Manifest", "parent": manifest, "container_no": container_no}
+			)
+			for table in ROW_TABLES
+		)
 
 	def record_removals(self, allocation, seen: set):
 		"""Containers TANeSW took off our B/Ls before we received them, followed until another ICD takes them in"""
