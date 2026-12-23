@@ -8,6 +8,7 @@ from icd_tz.patches.create_tanesw_container_reallocation_notifications import ex
 from icd_tz.patches.create_tanesw_user_role import TANESW_USER_ROLE
 from icd_tz.tanesw.api import container
 from icd_tz.tanesw.api.container import DOCTYPE, ContainerTracker, get_milestones
+from icd_tz.tests.test_port_expenses import BOX_20, make_manifest
 from icd_tz.tests.utils import get_test_company, get_test_icd_setting, set_test_icd_setting
 
 OUR_PLACE = "_TICD01"
@@ -269,6 +270,36 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 
 		self.assertEqual(self.get_container().crn, HOUSE_CRNS[0])
 		self.assertEqual(self.tanesw.crn_detail_calls, 0)
+
+	def make_vessel_manifest(self):
+		manifest = make_manifest()
+		frappe.db.set_value("Manifest", manifest.name, "mrn", MRN)
+		return manifest
+
+	def test_container_found_later_but_on_the_manifest_is_not_added(self):
+		self.make_vessel_manifest()
+		self.run_tracker()
+		frappe.db.delete("Container Reallocation", {"container_no": BOX_20})
+
+		# the tracker had not found this container: it was on the vessel's manifest all along
+		self.tanesw.boxes = [BOX, BOX_20]
+		self.run_tracker()
+
+		self.assertTrue(frappe.db.exists(DOCTYPE, {"mrn": MRN, "container_no": BOX_20}))
+		# no Container Reallocation, so no alert and no manifest update
+		self.assertFalse(frappe.db.exists("Container Reallocation", {"container_no": BOX_20}))
+
+	def test_container_tanesw_adds_off_the_manifest_is_still_added(self):
+		self.make_vessel_manifest()
+		self.run_tracker()
+		frappe.db.delete("Container Reallocation", {"container_no": OTHER_BOX})
+
+		self.tanesw.boxes = [BOX, OTHER_BOX]
+		self.run_tracker()
+
+		self.assertTrue(
+			frappe.db.exists("Container Reallocation", {"container_no": OTHER_BOX, "change_type": "Added"})
+		)
 
 	def test_crn_detail_is_read_only_when_the_search_lists_no_containers(self):
 		self.run_tracker()
