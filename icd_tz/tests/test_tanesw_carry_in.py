@@ -121,6 +121,13 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		self.assertEqual(enqueue.call_args.kwargs["name"], record.name)
 		self.assertTrue(enqueue.call_args.kwargs["enqueue_after_commit"])
 
+	def test_report_does_not_wait_behind_the_long_syncs(self):
+		job = self.queue().call_args.kwargs
+
+		self.assertEqual(job["queue"], "short")
+		# TANeSW can be slow: the report keeps the time limit it had on the long queue
+		self.assertEqual(job["timeout"], 1500)
+
 	def test_carry_in_is_registered_and_submitted(self):
 		record = self.run_report()
 
