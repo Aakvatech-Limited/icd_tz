@@ -103,9 +103,9 @@ def get_bl_consignees(manifest_doc) -> dict:
 
 
 def get_consignee_key(name) -> str:
-	"""A consignee name as the database compares it: case and spacing do not matter"""
+	"""A consignee name as the database compares it: case and outer spacing do not matter"""
 
-	return " ".join(cstr(name).split()).casefold()
+	return cstr(name).strip().casefold()
 
 
 def get_existing_consignees(names) -> dict:
