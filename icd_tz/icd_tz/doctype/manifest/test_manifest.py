@@ -179,3 +179,12 @@ class TestConsigneeSpelling(FrappeTestCase):
 		manifest.create_consignees()
 
 		self.assertEqual(set(get_bl_consignees(manifest).values()), {self.CONSIGNEE})
+
+	def test_spacing_inside_a_name_makes_a_separate_consignee(self):
+		spaced = "_TEST CASE  CONSIGNEE PLOT NO.1"
+		frappe.db.delete("Consignee", {"consignee_name": spaced})
+		manifest = self.make_manifest(self.CONSIGNEE, spaced)
+
+		manifest.create_consignees()
+
+		self.assertEqual(list(get_bl_consignees(manifest).values()), [self.CONSIGNEE, spaced])
