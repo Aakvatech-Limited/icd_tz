@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 
 from icd_tz.icd_tz.api.accounting_dimensions import (
 	create_dimension_records,
+	get_consignee_key,
 	get_existing_consignees,
 	revoke_dimension_records,
 	validate_manifest_not_in_accounts,
@@ -291,7 +292,7 @@ class Manifest(Document):
 			master_bl.exporter_tel = row[27]
 			master_bl.exporter_address = row[28]
 			master_bl.exporter_tin = row[29]
-			master_bl.consignee_name = row[30]
+			master_bl.consignee_name = cstr(row[30]).strip()
 			master_bl.consignee_tel = row[31]
 			master_bl.consignee_address = row[32]
 			master_bl.consignee_tin = row[33]
@@ -339,7 +340,7 @@ class Manifest(Document):
 			house_bl.exporter_tel = row[25]
 			house_bl.exporter_address = row[26]
 			house_bl.exporter_tin = row[27]
-			house_bl.consignee_name = row[28]
+			house_bl.consignee_name = cstr(row[28]).strip()
 			house_bl.consignee_tel = row[29]
 			house_bl.consignee_address = row[30]
 			house_bl.consignee_tin = row[31]
@@ -361,19 +362,20 @@ class Manifest(Document):
 		existing = get_existing_consignees({row.consignee_name for row in rows})
 
 		for row in rows:
-			if row.consignee_name in existing:
+			key = get_consignee_key(row.consignee_name)
+			if key in existing:
 				continue
 
-			frappe.get_doc(
+			consignee = frappe.get_doc(
 				{
 					"doctype": "Consignee",
-					"consignee_name": row.consignee_name,
+					"consignee_name": row.consignee_name.strip(),
 					"consignee_tel": get_clean_phone(row.consignee_tel),
 					"consignee_tin": row.consignee_tin,
 					"consignee_address": row.consignee_address,
 				}
 			).insert(ignore_permissions=True)
-			existing.add(row.consignee_name)
+			existing[key] = consignee.name
 
 	def revoke_consignees(self):
 		"""Drop the consignees this manifest created, keeping every one it did not
