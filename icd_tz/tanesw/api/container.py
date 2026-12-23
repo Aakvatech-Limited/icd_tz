@@ -137,6 +137,12 @@ def get_transfer_destination(events: list[dict], transfer: dict | None, our_code
 	)
 
 
+def is_reference_of_bill(reference: str, crn: str) -> bool:
+	"""The B/L's own cargo reference, or that of one of its house B/Ls: the B/L's followed by digits"""
+
+	return reference == crn or (reference.startswith(crn) and reference[len(crn) :].isdigit())
+
+
 class ContainerTracker:
 	"""Follows the containers of one company on TANeSW, from discharge until they leave our ICD
 
@@ -194,25 +200,41 @@ class ContainerTracker:
 		self.record_removals(allocation, seen)
 
 	def get_bill_containers(self, bill: dict) -> list[tuple[str, dict]]:
-		"""The cargo reference and container of each container of one of our B/Ls
+		"""The cargo reference and container of each container of one of our B/Ls, each container once
 
-		The B/L search lists the containers. When a manifest of another country has a B/L of the same
-		number, it returns one row per manifest without containers: ours are then read from the detail of
-		our cargo reference.
+		The B/L search lists the containers under the B/L's cargo reference, or, for a consolidated B/L,
+		under the reference of each house B/L. When it lists none for a reference, they are read from the
+		detail of that reference. The search lists none when a manifest of another country has a B/L of the
+		same number, and none for the house B/Ls of a consolidated container. A container under several house
+		B/Ls is followed once, under the first of them.
 		"""
 
 		crn = bill.get("crn")
-		containers = [
-			(row["crn"], item)
-			for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl"))
-			if not crn or row.get("crn") == crn
-			for item in row.get("blCntrLst") or []
-		]
-		if containers or not crn:
-			return containers
+		listed = {}
+		for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl")):
+			reference = row.get("crn")
+			if reference and (not crn or is_reference_of_bill(reference, crn)):
+				listed.setdefault(reference, []).extend(row.get("blCntrLst") or [])
 
-		detail = (get_crn_history(self.client, crn) or {}).get("trkngDtl") or {}
-		return [(crn, item) for item in (detail.get("content") or {}).get("blCntrLst") or []]
+		if crn and not listed:
+			listed[crn] = []
+
+		containers, numbers = [], set()
+		for reference in sorted(listed):
+			items = listed[reference] or (self.get_reference_containers(reference) if crn else [])
+			for item in items:
+				number = str(item.get("cntrNo") or "").strip().upper()
+				if number and number in numbers:
+					continue
+
+				numbers.add(number)
+				containers.append((reference, item))
+
+		return containers
+
+	def get_reference_containers(self, reference: str) -> list[dict]:
+		detail = (get_crn_history(self.client, reference) or {}).get("trkngDtl") or {}
+		return (detail.get("content") or {}).get("blCntrLst") or []
 
 	def track_container(self, allocation, bill: dict, crn: str, item: dict, is_first_run: bool) -> str:
 		"""Returns the container number. A container new on a vessel seen before, or back on our B/Ls, is added"""

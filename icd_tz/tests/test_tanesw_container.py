@@ -14,6 +14,8 @@ OUR_PLACE = "_TICD01"
 MRN = "_TMRN01"
 CRN = "_TCRN01"
 OTHER_CRN = "_TCRN99"
+# the cargo references of the two house B/Ls of a consolidated container: the B/L's followed by digits
+HOUSE_CRNS = (f"{CRN}001", f"{CRN}002")
 BOX = "_TBOX0000001"
 OTHER_BOX = "_TBOX0000002"
 TEST_USER = "tanesw-containers@example.com"
@@ -46,6 +48,9 @@ class FakeTANeSW:
 		self.boxes = [BOX]
 		# a manifest of another country has a B/L of the same number
 		self.bl_shared = False
+		# the container is shared by two house B/Ls: TANeSW lists it under each house B/L's reference
+		self.consolidated = False
+		self.house_rows_list_containers = False
 
 	def get_bills_for_delivery_place(self, client, mrn, delivery_place_code):
 		return [{"mblNo": "_TBL01", "crn": CRN, "cntrCnt": 1}] if mrn == MRN else []
@@ -56,6 +61,11 @@ class FakeTANeSW:
 		]
 
 	def search_crn(self, client, container_no=None, bl_no=None):
+		if self.consolidated:
+			items = self.get_items() if self.house_rows_list_containers else []
+			return {
+				"trkngDtl": {"content": [{"crn": crn, "blCntrLst": items} for crn in reversed(HOUSE_CRNS)]}
+			}
 		if self.bl_shared:
 			# TANeSW then gives one row per manifest, with no containers in either
 			return {
@@ -65,7 +75,8 @@ class FakeTANeSW:
 
 	def get_crn_history(self, client, crn):
 		self.crn_detail_calls += 1
-		return {"trkngDtl": {"content": {"crn": crn, "blCntrLst": self.get_items() if crn == CRN else []}}}
+		listed = crn in HOUSE_CRNS if self.consolidated else crn == CRN
+		return {"trkngDtl": {"content": {"crn": crn, "blCntrLst": self.get_items() if listed else []}}}
 
 	def get_container_history(self, client, crn, container_no):
 		self.history_calls += 1
@@ -232,6 +243,32 @@ class TestTANeSWContainerTracker(FrappeTestCase):
 
 		self.assertFalse(frappe.db.exists("Container Reallocation", {"container_no": BOX}))
 		self.assertEqual(frappe.db.count(DOCTYPE, {"mrn": MRN, "container_no": BOX}), 1)
+
+	def test_consolidated_container_is_tracked_once_under_its_first_house_bl(self):
+		self.tanesw.consolidated = True
+
+		self.run_tracker()
+
+		self.assertEqual(frappe.db.count(DOCTYPE, {"mrn": MRN, "container_no": BOX}), 1)
+		record = self.get_container()
+		self.assertEqual(record.crn, HOUSE_CRNS[0])
+		self.assertEqual(record.status, "At Terminal")
+
+	def test_consolidated_container_is_not_removed_on_the_next_run(self):
+		self.tanesw.consolidated = True
+		self.run_tracker()
+		self.run_tracker()
+
+		self.assertFalse(frappe.db.exists("Container Reallocation", {"container_no": BOX}))
+
+	def test_house_bls_that_list_their_containers_need_no_detail(self):
+		self.tanesw.consolidated = True
+		self.tanesw.house_rows_list_containers = True
+
+		self.run_tracker()
+
+		self.assertEqual(self.get_container().crn, HOUSE_CRNS[0])
+		self.assertEqual(self.tanesw.crn_detail_calls, 0)
 
 	def test_crn_detail_is_read_only_when_the_search_lists_no_containers(self):
 		self.run_tracker()
