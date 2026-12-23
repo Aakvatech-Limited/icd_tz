@@ -12,6 +12,9 @@ QUEUED = "Queued"
 WAITING = "Waiting for TANeSW"
 REPORTED = "Reported"
 FAILED = "Failed"
+# several TANeSW calls, each up to the request timeout: the short queue's own 5 minutes could stop a
+# report halfway through its writes and leave the record Queued
+JOB_TIMEOUT = 1500
 
 
 class CarrySender:
@@ -29,9 +32,12 @@ class CarrySender:
 
 	@classmethod
 	def enqueue(cls, name: str):
+		"""On the short queue, so a report does not wait behind the long syncs"""
+
 		frappe.enqueue(
 			cls.job_method,
-			queue="long",
+			queue="short",
+			timeout=JOB_TIMEOUT,
 			enqueue_after_commit=True,
 			job_id=f"{cls.job_method}:{name}",
 			deduplicate=True,
