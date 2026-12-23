@@ -39,7 +39,7 @@ def get_data(filters: str | dict | None = None, **kwargs) -> dict:
 		for row in frappe.get_list(
 			"Container Reception",
 			filters={**reception_filters, **conditions},
-			fields=["posting_date", {"count": "name", "as": "receptions"}],
+			fields=["posting_date", "count(name) as receptions"],
 			group_by="posting_date",
 			order_by="posting_date",
 			page_length=370,
