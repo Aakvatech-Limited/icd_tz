@@ -7,8 +7,14 @@ from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.icd_tz.doctype.icd_container.icd_container import get_port_storage_setting
 from icd_tz.tanesw.api.client import TANeSWClient, get_read_sync_companies
 from icd_tz.tanesw.api.declaration_change import is_removed_by_our_change
-from icd_tz.tanesw.api.manifest import get_bills_for_delivery_place, get_container_history, search_crn
+from icd_tz.tanesw.api.manifest import (
+	get_bills_for_delivery_place,
+	get_container_history,
+	get_crn_history,
+	search_crn,
+)
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
+from icd_tz.tanesw.manifest_sync import ROW_TABLES, get_manifest
 
 DOCTYPE = "TANeSW Container"
 DISCHARGED, DECLARED, GATE_OUT, CARRY_IN = "B21", "F03", "C61", "C03"
@@ -132,6 +138,12 @@ def get_transfer_destination(events: list[dict], transfer: dict | None, our_code
 	)
 
 
+def is_reference_of_bill(reference: str, crn: str) -> bool:
+	"""The B/L's own cargo reference, or that of one of its house B/Ls: the B/L's followed by digits"""
+
+	return reference == crn or (reference.startswith(crn) and reference[len(crn) :].isdigit())
+
+
 class ContainerTracker:
 	"""Follows the containers of one company on TANeSW, from discharge until they leave our ICD
 
@@ -183,14 +195,47 @@ class ContainerTracker:
 			if not bill.get("mblNo") or not cint(bill.get("cntrCnt")):
 				continue
 
-			for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl")):
-				if bill.get("crn") and row.get("crn") != bill["crn"]:
-					continue
-
-				for item in row.get("blCntrLst") or []:
-					seen.add(self.track_container(allocation, bill, row["crn"], item, is_first_run))
+			for crn, item in self.get_bill_containers(bill):
+				seen.add(self.track_container(allocation, bill, crn, item, is_first_run))
 
 		self.record_removals(allocation, seen)
+
+	def get_bill_containers(self, bill: dict) -> list[tuple[str, dict]]:
+		"""The cargo reference and container of each container of one of our B/Ls, each container once
+
+		The B/L search lists the containers under the B/L's cargo reference, or, for a consolidated B/L,
+		under the reference of each house B/L. When it lists none for a reference, they are read from the
+		detail of that reference. The search lists none when a manifest of another country has a B/L of the
+		same number, and none for the house B/Ls of a consolidated container. A container under several house
+		B/Ls is followed once, under the first of them.
+		"""
+
+		crn = bill.get("crn")
+		listed = {}
+		for row in get_rows(search_crn(self.client, bl_no=bill["mblNo"]).get("trkngDtl")):
+			reference = row.get("crn")
+			if reference and (not crn or is_reference_of_bill(reference, crn)):
+				listed.setdefault(reference, []).extend(row.get("blCntrLst") or [])
+
+		if crn and not listed:
+			listed[crn] = []
+
+		containers, numbers = [], set()
+		for reference in sorted(listed):
+			items = listed[reference] or (self.get_reference_containers(reference) if crn else [])
+			for item in items:
+				number = str(item.get("cntrNo") or "").strip().upper()
+				if number and number in numbers:
+					continue
+
+				numbers.add(number)
+				containers.append((reference, item))
+
+		return containers
+
+	def get_reference_containers(self, reference: str) -> list[dict]:
+		detail = (get_crn_history(self.client, reference) or {}).get("trkngDtl") or {}
+		return (detail.get("content") or {}).get("blCntrLst") or []
 
 	def track_container(self, allocation, bill: dict, crn: str, item: dict, is_first_run: bool) -> str:
 		"""Returns the container number. A container new on a vessel seen before, or back on our B/Ls, is added"""
@@ -202,7 +247,9 @@ class ContainerTracker:
 		container = self.get_container(allocation.mrn, container_no)
 		# a document built from a dict has no __islocal, so is_new() is false for it
 		is_new = not container.name
-		is_added = (is_new and not is_first_run) or cint(container.is_reallocated)
+		is_added = (
+			is_new and not is_first_run and not self.is_on_manifest(allocation.mrn, container_no)
+		) or cint(container.is_reallocated)
 		event_code = item.get("cagTrkngPrcssCd")
 		if not (is_new or is_added) and (
 			container.tracking_complete or (event_code and event_code == container.last_event_code)
@@ -228,6 +275,17 @@ class ContainerTracker:
 			self.record_change(container, "Added")
 
 		return container_no
+
+	def is_on_manifest(self, mrn: str, container_no: str) -> bool:
+		"""On the vessel's Manifest already: a container the tracker had not found before, not one TANeSW added"""
+
+		manifest = get_manifest(self.company, mrn)
+		return bool(manifest) and any(
+			frappe.db.exists(
+				table, {"parenttype": "Manifest", "parent": manifest, "container_no": container_no}
+			)
+			for table in ROW_TABLES
+		)
 
 	def record_removals(self, allocation, seen: set):
 		"""Containers TANeSW took off our B/Ls before we received them, followed until another ICD takes them in"""
