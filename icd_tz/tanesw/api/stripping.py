@@ -1,4 +1,4 @@
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import STRIPPING, TANeSWClient
 
 STRIPPING_PATH = "/cgm/api/v1/cgme/bw/strpng"
 ALL = "All"
@@ -43,11 +43,11 @@ def get_stripping_reports(
 
 
 def save_stripping_report(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{STRIPPING_PATH}/rpt", payload, is_write=True)
+	return client.post(f"{STRIPPING_PATH}/rpt", payload, write=STRIPPING)
 
 
 def submit_stripping_report(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{STRIPPING_PATH}/rpt/sbmt", payload, is_write=True)
+	return client.post(f"{STRIPPING_PATH}/rpt/sbmt", payload, write=STRIPPING)
 
 
 def get_normal_bls(client: TANeSWClient, report_no: str, mrn: str) -> dict:
@@ -63,4 +63,4 @@ def add_normal_bls(client: TANeSWClient, report_no: str, mrn: str, rows: list[di
 		"prcssStatCd": ALL,
 		"strpngRsltBlRList": [{**row, "rprtNo": report_no} for row in rows],
 	}
-	return client.post(f"{STRIPPING_PATH}/nrml-bl-ppup", payload, is_write=True)
+	return client.post(f"{STRIPPING_PATH}/nrml-bl-ppup", payload, write=STRIPPING)

@@ -1,4 +1,4 @@
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import INSPECTION_BOOKING, TANeSWClient
 
 # screens ESWE-0105-001S to 007Q; paths and names as the portal sends them
 JOINT_INSPECTION_PATH = "/esw/api/v1/eswe/jnt/insc"
@@ -113,24 +113,24 @@ def get_inspection_attachments(client: TANeSWClient, tansad_no: str, page: int =
 def submit_booking(client: TANeSWClient, payload: dict) -> dict:
 	"""Booking Registration (001S): the portal path is /bkng/sbmt, not /bkng"""
 
-	return client.post(f"{JOINT_INSPECTION_PATH}/bkng/sbmt", payload, is_write=True)
+	return client.post(f"{JOINT_INSPECTION_PATH}/bkng/sbmt", payload, write=INSPECTION_BOOKING)
 
 
 def modify_booking(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{JOINT_INSPECTION_PATH}/bkng/mdfy", payload, is_write=True)
+	return client.post(f"{JOINT_INSPECTION_PATH}/bkng/mdfy", payload, write=INSPECTION_BOOKING)
 
 
 def delete_booking(client: TANeSWClient, tansad_no: str) -> dict:
-	return client.delete(f"{JOINT_INSPECTION_PATH}/bkng/{tansad_no}")
+	return client.delete(f"{JOINT_INSPECTION_PATH}/bkng/{tansad_no}", write=INSPECTION_BOOKING)
 
 
 def submit_objection(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{JOINT_INSPECTION_PATH}/objt-sbmt", payload, is_write=True)
+	return client.post(f"{JOINT_INSPECTION_PATH}/objt-sbmt", payload, write=INSPECTION_BOOKING)
 
 
 def save_booking_approval(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{JOINT_INSPECTION_PATH}/app-aprv-save", payload, is_write=True)
+	return client.post(f"{JOINT_INSPECTION_PATH}/app-aprv-save", payload, write=INSPECTION_BOOKING)
 
 
 def submit_booking_approval(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{JOINT_INSPECTION_PATH}/app-aprv-sbmt", payload, is_write=True)
+	return client.post(f"{JOINT_INSPECTION_PATH}/app-aprv-sbmt", payload, write=INSPECTION_BOOKING)

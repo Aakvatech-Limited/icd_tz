@@ -76,7 +76,6 @@
   "tanesw_role_code",
   "tanesw_switches_section",
   "enable_tanesw_read_sync",
-  "enable_tanesw_write_operations",
   "enable_tanesw_icd_link",
   "enable_tanesw_handover_orders",
   "enable_tanesw_reception_date_check",
@@ -89,6 +88,13 @@
   "enable_tanesw_allocation_alerts",
   "enable_tanesw_stripping_alerts",
   "enable_tanesw_inspection_alerts",
+  "tanesw_writes_section",
+  "enable_tanesw_carry_in_reports",
+  "enable_tanesw_stripping_reports",
+  "enable_tanesw_carry_out_reports",
+  "column_break_tanesw_writes",
+  "enable_tanesw_inspection_bookings",
+  "enable_tanesw_transfer_declarations",
   "tanesw_values_section",
   "tanesw_container_tracking_days",
   "column_break_tanesw_values",
@@ -451,12 +457,6 @@
    "label": "Enable Read Sync"
   },
   {
-   "default": "0",
-   "fieldname": "enable_tanesw_write_operations",
-   "fieldtype": "Check",
-   "label": "Enable Write Operations"
-  },
-  {
    "fieldname": "column_break_tanesw_switches",
    "fieldtype": "Column Break"
   },
@@ -526,6 +526,51 @@
    "fieldname": "enable_tanesw_reception_date_check",
    "fieldtype": "Check",
    "label": "Enable Reception Date Check"
+  },
+  {
+   "description": "Each kind of write is sent to TANeSW only while its box is ticked. All are off until the ICD is ready to send that kind.",
+   "fieldname": "tanesw_writes_section",
+   "fieldtype": "Section Break",
+   "label": "Writes to TANeSW"
+  },
+  {
+   "default": "0",
+   "description": "When a Container Reception is submitted, report the carry-in",
+   "fieldname": "enable_tanesw_carry_in_reports",
+   "fieldtype": "Check",
+   "label": "Send Carry-In Reports"
+  },
+  {
+   "default": "0",
+   "description": "When a Container Unpacking is submitted, report the stripping",
+   "fieldname": "enable_tanesw_stripping_reports",
+   "fieldtype": "Check",
+   "label": "Send Stripping Reports"
+  },
+  {
+   "default": "0",
+   "description": "When a Gate Pass is Gate Out Confirmed, report the carry-out",
+   "fieldname": "enable_tanesw_carry_out_reports",
+   "fieldtype": "Check",
+   "label": "Send Carry-Out Reports"
+  },
+  {
+   "fieldname": "column_break_tanesw_writes",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Book, change or delete joint inspection bookings, and send objections and approvals",
+   "fieldname": "enable_tanesw_inspection_bookings",
+   "fieldtype": "Check",
+   "label": "Send Inspection Bookings"
+  },
+  {
+   "default": "0",
+   "description": "Save, submit and delete transfer declarations, and their amendments and cancellations",
+   "fieldname": "enable_tanesw_transfer_declarations",
+   "fieldtype": "Check",
+   "label": "Send Transfer Declarations"
   },
   {
    "fieldname": "tanesw_values_section",
@@ -608,7 +653,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Icd Tz",
  "name": "ICD Setting",

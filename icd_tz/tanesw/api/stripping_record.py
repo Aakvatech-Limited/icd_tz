@@ -1,10 +1,10 @@
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, now_datetime, nowdate
+from frappe.utils import add_days, now_datetime, nowdate
 
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.tanesw.api.carry_sender import CarrySender
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import STRIPPING, TANeSWClient, is_write_enabled
 from icd_tz.tanesw.api.stripping import (
 	add_normal_bls,
 	get_normal_bls,
@@ -27,11 +27,9 @@ REPORT_SEARCH_DAYS = 7
 
 
 def on_unpacking_submit(doc):
-	"""Container Unpacking on_submit: queue the stripping report when TANeSW writes are on for the company"""
+	"""Container Unpacking on_submit: queue the stripping report when stripping reports are on for the company"""
 
-	if not cint(
-		frappe.db.get_value("ICD Setting", {"company": doc.company}, "enable_tanesw_write_operations")
-	):
+	if not is_write_enabled(doc.company, STRIPPING):
 		return
 
 	record = frappe.get_doc(
@@ -65,6 +63,7 @@ class StrippingSender(CarrySender):
 	job_method = "icd_tz.tanesw.api.stripping_record.report_stripping"
 	reference_doctype = "Container Unpacking"
 	reference_field = "container_unpacking"
+	write = STRIPPING
 	label = "stripping"
 
 	def report(self):

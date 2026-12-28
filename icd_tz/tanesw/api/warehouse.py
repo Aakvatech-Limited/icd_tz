@@ -1,4 +1,4 @@
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import CARRY_IN, CARRY_OUT, TANeSWClient
 
 CARRY_IN_PATH = "/cgm/api/v1/cgme/wrhs/cri"
 CARRY_OUT_PATH = "/cgm/api/v1/cgme/wrhs/cro"
@@ -39,11 +39,11 @@ def validate_carry_in_container(
 
 
 def register_carry_in(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{CARRY_IN_PATH}/imp", payload, is_write=True)
+	return client.post(f"{CARRY_IN_PATH}/imp", payload, write=CARRY_IN)
 
 
 def submit_carry_in(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{CARRY_IN_PATH}/imp/sbmt", payload, is_write=True)
+	return client.post(f"{CARRY_IN_PATH}/imp/sbmt", payload, write=CARRY_IN)
 
 
 def get_carry_out_list(
@@ -77,8 +77,8 @@ def get_carry_out_detail(
 
 
 def register_carry_out(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(CARRY_OUT_PATH, payload, is_write=True)
+	return client.post(CARRY_OUT_PATH, payload, write=CARRY_OUT)
 
 
 def submit_carry_out(client: TANeSWClient, payload: dict) -> dict:
-	return client.post(f"{CARRY_OUT_PATH}/sbmt", payload, is_write=True)
+	return client.post(f"{CARRY_OUT_PATH}/sbmt", payload, write=CARRY_OUT)

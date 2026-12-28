@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from icd_tz.icd_tz.api.tanesw import get_rows
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import DECLARATION, TANeSWClient
 from icd_tz.tanesw.api.manifest import get_available_containers, get_declaration_template
 from icd_tz.tanesw.api.transfer import (
 	check_containers,
@@ -62,7 +62,7 @@ class DeclarationSender:
 		if not rows:
 			frappe.throw(_("Select at least one container"), title=_("No Containers"))
 
-		self.client.check_write_allowed()
+		self.client.check_write_allowed(DECLARATION)
 		payload = {**self.get_container_check(), "trsfIcdCntrRList": rows}
 		messages = check_containers(self.client, payload)
 		if messages:
@@ -96,7 +96,7 @@ class DeclarationSender:
 
 	def save_to_tanesw(self):
 		self.validate_header()
-		self.client.check_write_allowed()
+		self.client.check_write_allowed(DECLARATION)
 		result = save_declaration(self.client, self.get_payload())
 		self.doc.declaration_no = result.get("dclrNo") or self.doc.declaration_no
 		self.doc.status = result.get("prcssStatCd") or REGISTERED
@@ -104,7 +104,7 @@ class DeclarationSender:
 
 	def submit_to_tanesw(self):
 		self.validate_for_submit()
-		self.client.check_write_allowed()
+		self.client.check_write_allowed(DECLARATION)
 		result = submit_declaration(self.client, self.get_payload())
 		self.doc.declaration_no = result.get("dclrNo") or self.doc.declaration_no
 		self.doc.save()
@@ -123,7 +123,7 @@ class DeclarationSender:
 
 	def delete_on_tanesw(self):
 		if self.doc.declaration_no:
-			self.client.check_write_allowed()
+			self.client.check_write_allowed(DECLARATION)
 			delete_declaration(self.client, self.doc.declaration_no)
 
 		self.doc.delete()

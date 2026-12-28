@@ -52,7 +52,7 @@ class TestTANeSWStrippingRecord(FrappeTestCase):
 		self.company = get_test_company()
 		set_test_icd_setting(
 			{
-				"enable_tanesw_write_operations": 1,
+				"enable_tanesw_stripping_reports": 1,
 				"tanesw_delivery_place_code": OUR_PLACE,
 				"tanesw_user_role": TANESW_USER_ROLE,
 			},
@@ -104,7 +104,22 @@ class TestTANeSWStrippingRecord(FrappeTestCase):
 		return self.get_record()
 
 	def test_nothing_is_queued_with_writes_off(self):
-		set_test_icd_setting({"enable_tanesw_write_operations": 0}, self.company)
+		set_test_icd_setting({"enable_tanesw_stripping_reports": 0}, self.company)
+
+		self.assertFalse(self.queue().called)
+		self.assertFalse(frappe.db.exists(DOCTYPE, {"container_unpacking": self.unpacking.name}))
+
+	def test_other_writes_on_do_not_queue_this_report(self):
+		set_test_icd_setting(
+			{
+				"enable_tanesw_carry_in_reports": 1,
+				"enable_tanesw_stripping_reports": 0,
+				"enable_tanesw_carry_out_reports": 1,
+				"enable_tanesw_inspection_bookings": 1,
+				"enable_tanesw_transfer_declarations": 1,
+			},
+			self.company,
+		)
 
 		self.assertFalse(self.queue().called)
 		self.assertFalse(frappe.db.exists(DOCTYPE, {"container_unpacking": self.unpacking.name}))

@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from icd_tz.icd_tz.api.tanesw import get_rows
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import TANeSWClient, is_write_enabled
 from icd_tz.tanesw.api.manifest import search_crn
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable
 
@@ -24,6 +24,7 @@ class CarrySender:
 	job_method: str
 	reference_doctype: str
 	reference_field: str
+	write: str
 	label: str
 
 	def __init__(self, name: str):
@@ -46,10 +47,13 @@ class CarrySender:
 
 	@classmethod
 	def resend_waiting(cls):
-		"""Records held back by a TANeSW outage, sent again once their company is not paused"""
+		"""Records held back by a TANeSW outage, sent again once their company is not paused
+
+		While the company has this kind of write turned off they stay waiting, to be sent once it is on again.
+		"""
 
 		for row in frappe.get_all(cls.doctype, filters={"status": WAITING}, fields=["name", "company"]):
-			if not Outage(row.company).is_paused:
+			if is_write_enabled(row.company, cls.write) and not Outage(row.company).is_paused:
 				cls.enqueue(row.name)
 
 	@classmethod
@@ -70,7 +74,7 @@ class CarrySender:
 
 	def run(self):
 		try:
-			self.client.check_write_allowed()
+			self.client.check_write_allowed(self.write)
 			self.report()
 		except (TANeSWPaused, TANeSWUnreachable) as error:
 			# TANeSW is down: the hourly resend sends it again once the pause ends
