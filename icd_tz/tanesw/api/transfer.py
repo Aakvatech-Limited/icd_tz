@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import DECLARATION, TANeSWClient
 from icd_tz.tanesw.api.manifest import TRANSFER_PATH
 
 SIMPLE_TRANSFER_PATH = "/cgm/api/v1/cgme/trsf/simpl/gnrl/dcla"
@@ -24,17 +24,17 @@ def check_containers(client: TANeSWClient, payload: dict) -> list:
 
 
 def save_declaration(client: TANeSWClient, payload: dict) -> dict:
-	return get_write_result(client.post(TRANSFER_PATH, payload, is_write=True))
+	return get_write_result(client.post(TRANSFER_PATH, payload, write=DECLARATION))
 
 
 def submit_declaration(client: TANeSWClient, payload: dict) -> dict:
 	"""Registers and submits in one call, also for a declaration that was never saved"""
 
-	return get_write_result(client.post(f"{TRANSFER_PATH}/sbmt", payload, is_write=True))
+	return get_write_result(client.post(f"{TRANSFER_PATH}/sbmt", payload, write=DECLARATION))
 
 
 def delete_declaration(client: TANeSWClient, declaration_no: str) -> dict:
-	return client.delete(f"{TRANSFER_PATH}/dtl/{declaration_no}")
+	return client.delete(f"{TRANSFER_PATH}/dtl/{declaration_no}", write=DECLARATION)
 
 
 def get_write_result(response: dict, key: str = DECLARATION_RESULT) -> dict:
@@ -76,15 +76,19 @@ def get_amendment(client: TANeSWClient, amendment_no: str) -> dict:
 
 
 def save_amendment(client: TANeSWClient, payload: dict) -> dict:
-	return get_write_result(client.post(f"{AMENDMENT_PATH}/save", payload, is_write=True), AMENDMENT_RESULT)
+	return get_write_result(
+		client.post(f"{AMENDMENT_PATH}/save", payload, write=DECLARATION), AMENDMENT_RESULT
+	)
 
 
 def submit_amendment(client: TANeSWClient, payload: dict) -> dict:
-	return get_write_result(client.post(f"{AMENDMENT_PATH}/sbmt", payload, is_write=True), AMENDMENT_RESULT)
+	return get_write_result(
+		client.post(f"{AMENDMENT_PATH}/sbmt", payload, write=DECLARATION), AMENDMENT_RESULT
+	)
 
 
 def delete_amendment(client: TANeSWClient, header: dict) -> dict:
-	return client.put(AMENDMENT_DELETE_PATH, {"dclrAmdList": [header]})
+	return client.put(AMENDMENT_DELETE_PATH, {"dclrAmdList": [header]}, write=DECLARATION)
 
 
 def get_cancellation_start(client: TANeSWClient, declaration_no: str) -> dict:
@@ -98,15 +102,15 @@ def get_cancellation(client: TANeSWClient, cancellation_no: str) -> dict:
 
 
 def save_cancellation(client: TANeSWClient, payload: dict) -> dict:
-	return get_write_result(client.post(CANCELLATION_PATH, payload, is_write=True), CANCELLATION_RESULT)
+	return get_write_result(client.post(CANCELLATION_PATH, payload, write=DECLARATION), CANCELLATION_RESULT)
 
 
 def submit_cancellation(client: TANeSWClient, payload: dict) -> dict:
 	body = {**payload, "cgmeDclrCnclMDto": payload}
 	return get_write_result(
-		client.post(f"{CANCELLATION_PATH}/sbmt", body, is_write=True), CANCELLATION_RESULT
+		client.post(f"{CANCELLATION_PATH}/sbmt", body, write=DECLARATION), CANCELLATION_RESULT
 	)
 
 
 def delete_cancellation(client: TANeSWClient, cancellation_no: str) -> dict:
-	return client.delete(f"{CANCELLATION_PATH}/{cancellation_no}")
+	return client.delete(f"{CANCELLATION_PATH}/{cancellation_no}", write=DECLARATION)

@@ -26,3 +26,4 @@ icd_tz.patches.create_tanesw_stripping_schedule_notification
 icd_tz.patches.create_tanesw_inspection_booking_notification
 icd_tz.patches.create_tanesw_best_pick_notification
 icd_tz.patches.create_tanesw_charged_container_notification
+icd_tz.patches.split_tanesw_write_switch

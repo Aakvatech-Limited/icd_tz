@@ -65,7 +65,7 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		self.company = get_test_company()
 		set_test_icd_setting(
 			{
-				"enable_tanesw_write_operations": 1,
+				"enable_tanesw_carry_in_reports": 1,
 				"tanesw_delivery_place_code": OUR_PLACE,
 				"tanesw_user_role": TANESW_USER_ROLE,
 			},
@@ -107,7 +107,22 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		return self.get_record()
 
 	def test_nothing_is_queued_with_writes_off(self):
-		set_test_icd_setting({"enable_tanesw_write_operations": 0}, self.company)
+		set_test_icd_setting({"enable_tanesw_carry_in_reports": 0}, self.company)
+
+		self.assertFalse(self.queue().called)
+		self.assertFalse(frappe.db.exists(DOCTYPE, {"container_reception": self.reception.name}))
+
+	def test_other_writes_on_do_not_queue_this_report(self):
+		set_test_icd_setting(
+			{
+				"enable_tanesw_carry_in_reports": 0,
+				"enable_tanesw_stripping_reports": 1,
+				"enable_tanesw_carry_out_reports": 1,
+				"enable_tanesw_inspection_bookings": 1,
+				"enable_tanesw_transfer_declarations": 1,
+			},
+			self.company,
+		)
 
 		self.assertFalse(self.queue().called)
 		self.assertFalse(frappe.db.exists(DOCTYPE, {"container_reception": self.reception.name}))
@@ -298,7 +313,7 @@ class TestTANeSWCarryIn(FrappeTestCase):
 
 	def test_a_queued_report_is_not_sent_once_writes_are_off(self):
 		self.queue()
-		set_test_icd_setting({"enable_tanesw_write_operations": 0}, self.company)
+		set_test_icd_setting({"enable_tanesw_carry_in_reports": 0}, self.company)
 		record = self.get_record()
 		record.db_set("crn", CRN)
 		CarryinSender(record.name).run()
@@ -355,3 +370,17 @@ class TestTANeSWCarryIn(FrappeTestCase):
 		with patch.object(frappe, "enqueue") as enqueue:
 			carry_in.resend_waiting_carry_ins()
 		self.assertEqual(enqueue.call_args.kwargs["name"], record.name)
+
+	def test_waiting_report_stays_waiting_while_carry_ins_are_off(self):
+		def unreachable(client, **kwargs):
+			raise TANeSWUnreachable("TANeSW did not answer")
+
+		with patch.object(carry_in, "get_carry_in_list", unreachable):
+			record = self.run_report()
+		set_test_icd_setting({"enable_tanesw_carry_in_reports": 0}, self.company)
+
+		with patch.object(frappe, "enqueue") as enqueue:
+			carry_in.resend_waiting_carry_ins()
+
+		self.assertNotIn(record.name, [call.kwargs.get("name") for call in enqueue.call_args_list])
+		self.assertEqual(self.get_record().status, "Waiting for TANeSW")

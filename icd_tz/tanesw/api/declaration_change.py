@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from icd_tz.tanesw.api.client import TANeSWClient, get_read_sync_companies
+from icd_tz.tanesw.api.client import DECLARATION, TANeSWClient, get_read_sync_companies
 from icd_tz.tanesw.api.outage import TANeSWPaused, TANeSWUnreachable
 from icd_tz.tanesw.api.transfer import (
 	delete_amendment,
@@ -133,7 +133,7 @@ class ChangeSender:
 
 	def save_to_tanesw(self):
 		self.validate_reason()
-		self.client.check_write_allowed()
+		self.client.check_write_allowed(DECLARATION)
 		result = (
 			save_amendment(self.client, self.get_amendment_payload())
 			if self.is_amendment
@@ -148,7 +148,7 @@ class ChangeSender:
 				_("Save the {0} to TANeSW first").format(_(self.doc.change_type)), title=_("Not Saved")
 			)
 
-		self.client.check_write_allowed()
+		self.client.check_write_allowed(DECLARATION)
 		result = (
 			submit_amendment(self.client, self.get_amendment_payload())
 			if self.is_amendment
@@ -169,7 +169,7 @@ class ChangeSender:
 
 	def delete_on_tanesw(self):
 		if self.doc.change_no:
-			self.client.check_write_allowed()
+			self.client.check_write_allowed(DECLARATION)
 			if self.is_amendment:
 				delete_amendment(self.client, self.get_amendment_header())
 			else:

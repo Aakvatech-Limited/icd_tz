@@ -1,10 +1,10 @@
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, now_datetime, nowdate
+from frappe.utils import add_days, now_datetime, nowdate
 
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.tanesw.api.carry_sender import CarrySender, to_portal_date
-from icd_tz.tanesw.api.client import TANeSWClient
+from icd_tz.tanesw.api.client import CARRY_OUT, TANeSWClient, is_write_enabled
 from icd_tz.tanesw.api.warehouse import (
 	get_carry_out_detail,
 	get_carry_out_list,
@@ -31,11 +31,9 @@ DETAIL_LISTS = (
 
 
 def on_gate_out_confirmed(doc):
-	"""Gate Pass at Gate Out Confirmed: queue the carry-out report when TANeSW writes are on for the company"""
+	"""Gate Pass at Gate Out Confirmed: queue the carry-out report when carry-out reports are on for the company"""
 
-	if not cint(
-		frappe.db.get_value("ICD Setting", {"company": doc.company}, "enable_tanesw_write_operations")
-	):
+	if not is_write_enabled(doc.company, CARRY_OUT):
 		return
 	# on_update_after_submit runs again on later saves of a confirmed Gate Pass
 	if frappe.db.exists(DOCTYPE, {"gate_pass": doc.name}):
@@ -68,6 +66,7 @@ class CarryoutSender(CarrySender):
 	job_method = "icd_tz.tanesw.api.carry_out.report_carry_out"
 	reference_doctype = "Gate Pass"
 	reference_field = "gate_pass"
+	write = CARRY_OUT
 	label = "carry-out"
 
 	def report(self):

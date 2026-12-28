@@ -2,11 +2,11 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, now_datetime, nowdate
+from frappe.utils import add_days, now_datetime, nowdate
 
 from icd_tz.icd_tz.api.tanesw import get_rows
 from icd_tz.tanesw.api.carry_sender import CarrySender, to_portal_date
-from icd_tz.tanesw.api.client import TANeSWClient, get_all_rows
+from icd_tz.tanesw.api.client import CARRY_IN, TANeSWClient, get_all_rows, is_write_enabled
 from icd_tz.tanesw.api.warehouse import (
 	get_carry_in_detail,
 	get_carry_in_list,
@@ -53,11 +53,9 @@ SUBMIT_FIELDS = (
 
 
 def on_reception_submit(doc):
-	"""Container Reception on_submit: queue the carry-in report when TANeSW writes are on for the company"""
+	"""Container Reception on_submit: queue the carry-in report when carry-in reports are on for the company"""
 
-	if not cint(
-		frappe.db.get_value("ICD Setting", {"company": doc.company}, "enable_tanesw_write_operations")
-	):
+	if not is_write_enabled(doc.company, CARRY_IN):
 		return
 
 	record = frappe.get_doc(
@@ -86,6 +84,7 @@ class CarryinSender(CarrySender):
 	job_method = "icd_tz.tanesw.api.carry_in.report_carry_in"
 	reference_doctype = "Container Reception"
 	reference_field = "container_reception"
+	write = CARRY_IN
 	label = "carry-in"
 
 	def report(self):

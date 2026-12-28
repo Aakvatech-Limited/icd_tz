@@ -17,6 +17,26 @@ LOGIN_PATH = "/ptl/api/v1/ptl/comn/comn/login"
 LOGIN_LOCKOUT_SECONDS = 300
 MAX_PAGES = 50
 
+# Each kind of TANeSW write has its own switch on the ICD Setting, off until the ICD turns it on
+CARRY_IN = "carry_in"
+STRIPPING = "stripping"
+CARRY_OUT = "carry_out"
+INSPECTION_BOOKING = "inspection_booking"
+DECLARATION = "declaration"
+WRITE_SWITCHES = {
+	CARRY_IN: ("enable_tanesw_carry_in_reports", "Carry-in reports"),
+	STRIPPING: ("enable_tanesw_stripping_reports", "Stripping reports"),
+	CARRY_OUT: ("enable_tanesw_carry_out_reports", "Carry-out reports"),
+	INSPECTION_BOOKING: ("enable_tanesw_inspection_bookings", "Inspection bookings"),
+	DECLARATION: ("enable_tanesw_transfer_declarations", "Transfer declarations"),
+}
+
+
+def is_write_enabled(company: str, write: str) -> bool:
+	"""Whether the ICD Setting of the company sends this kind of write to TANeSW"""
+
+	return bool(cint(frappe.db.get_value("ICD Setting", {"company": company}, WRITE_SWITCHES[write][0])))
+
 
 class TANeSWClient:
 	"""HTTP client for TANeSW, using the TANeSW login on the ICD Setting of one company"""
@@ -198,20 +218,27 @@ class TANeSWClient:
 				title=_("TANeSW Sync Disabled"),
 			)
 
-	def check_write_allowed(self):
-		if not cint(self.settings.enable_tanesw_write_operations):
+	def check_write_allowed(self, write: str):
+		"""Raise unless the switch of this kind of write is on, before anything is sent"""
+
+		fieldname, label = WRITE_SWITCHES[write]
+		if not cint(self.settings.get(fieldname)):
 			frappe.throw(
-				_("TANeSW write operations are disabled on the ICD Setting of {0}").format(
-					frappe.bold(self.company)
+				_("{0} to TANeSW are turned off on the ICD Setting of {1}. Nothing was sent.").format(
+					_(label), frappe.bold(self.company)
 				),
-				title=_("TANeSW Writes Disabled"),
+				title=_("TANeSW Writes Off"),
 			)
 
-	def request(self, method: str, path: str, is_write: bool = False, **kwargs) -> requests.Response:
-		"""An authenticated request, sent again once with a new token when TANeSW rejects the cached one"""
+	def request(self, method: str, path: str, write: str | None = None, **kwargs) -> requests.Response:
+		"""An authenticated request, sent again once with a new token when TANeSW rejects the cached one
 
+		A write names its kind (CARRY_IN, STRIPPING...) and is refused while that kind is turned off.
+		"""
+
+		is_write = bool(write)
 		if is_write:
-			self.check_write_allowed()
+			self.check_write_allowed(write)
 
 		for attempt in range(2):
 			self.session.headers["Authorization"] = f"Bearer {self.authenticate()}"
@@ -232,14 +259,14 @@ class TANeSWClient:
 		params = {key: value for key, value in params.items() if value not in (None, "")}
 		return self.request("GET", path, params=params).json()
 
-	def post(self, path: str, payload: dict | None = None, is_write: bool = False) -> dict:
-		return get_json(self.request("POST", path, is_write=is_write, json=payload or {}))
+	def post(self, path: str, payload: dict | None = None, write: str | None = None) -> dict:
+		return get_json(self.request("POST", path, write=write, json=payload or {}))
 
-	def put(self, path: str, payload: dict | None = None) -> dict:
-		return get_json(self.request("PUT", path, is_write=True, json=payload or {}))
+	def put(self, path: str, payload: dict | None, write: str) -> dict:
+		return get_json(self.request("PUT", path, write=write, json=payload or {}))
 
-	def delete(self, path: str) -> dict:
-		return get_json(self.request("DELETE", path, is_write=True))
+	def delete(self, path: str, write: str) -> dict:
+		return get_json(self.request("DELETE", path, write=write))
 
 	def get_file(self, path: str, payload: dict) -> bytes:
 		return self.request("POST", path, json=payload).content

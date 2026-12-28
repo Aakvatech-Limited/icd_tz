@@ -7,7 +7,14 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils.password import set_encrypted_password
 
-from icd_tz.tanesw.api.client import LOGIN_PATH, LOGIN_VALIDATION_PATH, TANeSWClient
+from icd_tz.tanesw.api.client import (
+	CARRY_IN,
+	LOGIN_PATH,
+	LOGIN_VALIDATION_PATH,
+	STRIPPING,
+	WRITE_SWITCHES,
+	TANeSWClient,
+)
 from icd_tz.tanesw.api.outage import Outage, TANeSWPaused, TANeSWUnreachable, log_error
 from icd_tz.tests.utils import get_test_company, get_test_icd_setting, set_test_icd_setting
 
@@ -97,7 +104,7 @@ class TestTANeSWClient(FrappeTestCase):
 			"tanesw_role_code": "R01",
 			"tanesw_request_timeout": 2,
 			"tanesw_verify_tls": 0,
-			"enable_tanesw_write_operations": 0,
+			**{fieldname: 0 for fieldname, _label in WRITE_SWITCHES.values()},
 		}
 		set_test_icd_setting({**defaults, **values}, self.company)
 
@@ -142,8 +149,18 @@ class TestTANeSWClient(FrappeTestCase):
 			TANeSWClient(self.company).get("/data")
 
 	def test_writes_need_the_write_switch(self):
-		with self.assertRaisesRegex(frappe.ValidationError, "write operations are disabled"):
-			TANeSWClient(self.company).post("/write", {}, is_write=True)
+		with self.assertRaisesRegex(frappe.ValidationError, "Carry-in reports to TANeSW are turned off"):
+			TANeSWClient(self.company).post("/write", {}, write=CARRY_IN)
+
+		self.assertEqual(FakeTANeSW.received, [])
+
+	def test_each_kind_of_write_needs_its_own_switch(self):
+		self.set_tanesw_settings(enable_tanesw_carry_in_reports=1)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "Stripping reports to TANeSW are turned off"):
+			TANeSWClient(self.company).post("/write", {}, write=STRIPPING)
+		with self.assertRaisesRegex(frappe.ValidationError, "turned off"):
+			TANeSWClient(self.company).delete("/write", write=STRIPPING)
 
 		self.assertEqual(FakeTANeSW.received, [])
 
@@ -177,12 +194,12 @@ class TestTANeSWClient(FrappeTestCase):
 
 	def test_write_timeout_is_not_retried(self):
 		self.set_tanesw_settings(
-			tanesw_base_url=self.base_url, tanesw_request_timeout=1, enable_tanesw_write_operations=1
+			tanesw_base_url=self.base_url, tanesw_request_timeout=1, enable_tanesw_carry_in_reports=1
 		)
 		FakeTANeSW.responses["/write"] = [(200, {}, {}, 1.5)]
 
 		with self.assertRaisesRegex(TANeSWUnreachable, "check it on TANeSW"):
-			TANeSWClient(self.company).post("/write", {}, is_write=True)
+			TANeSWClient(self.company).post("/write", {}, write=CARRY_IN)
 
 		self.assertEqual(len([request for request in FakeTANeSW.received if request["path"] == "/write"]), 1)
 

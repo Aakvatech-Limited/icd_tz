@@ -12,7 +12,11 @@ class TestICDSetting(FrappeTestCase):
 		settings = frappe.new_doc("ICD Setting")
 		for fieldname in (
 			"enable_tanesw_read_sync",
-			"enable_tanesw_write_operations",
+			"enable_tanesw_carry_in_reports",
+			"enable_tanesw_stripping_reports",
+			"enable_tanesw_carry_out_reports",
+			"enable_tanesw_inspection_bookings",
+			"enable_tanesw_transfer_declarations",
 			"enable_tanesw_icd_link",
 			"enable_tanesw_handover_orders",
 			"enable_tanesw_manifest_sync",
